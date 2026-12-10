@@ -493,6 +493,25 @@ button{border-radius:9px}
 /* Remove the four extra flight telemetry readouts from the main map/home HUD. */
 #hudMetrics,#hudLiveMini{display:none!important}
 #hudNowPanel .hudNowRow:has(#nowAlt),#hudNowPanel .hudNowRow:has(#nowGs),#hudNowPanel .hudNowRow:has(#nowVs),#hudNowPanel .hudNowRow:has(#nowFuel){display:none!important}
+
+/* Aeronautical charts workspace */
+#tab-charts{padding:22px clamp(16px,2.5vw,34px)!important}
+.chartsSearch{display:flex;gap:9px;align-items:center;max-width:760px;margin:18px 0}
+.chartsSearch input{flex:1;min-width:0;background:#0d1729;border:1px solid #314563;border-radius:9px;padding:12px 14px;color:#e6edf7;font-size:15px;text-transform:uppercase;letter-spacing:1px}
+.chartsSearch button,.chartSourceLink{background:linear-gradient(135deg,#167da0,#2457a2);border:1px solid #3b8eb8;color:#fff;border-radius:9px;padding:11px 16px;font-weight:700;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.chartsMeta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chartsPill{font-size:11px;padding:5px 9px;border-radius:20px;background:#14263d;border:1px solid #2c4566;color:#a9c5e6}
+.chartsWarning{border:1px solid rgba(255,184,77,.35);background:rgba(255,184,77,.07);border-radius:10px;padding:12px 14px;color:#f3d5a4;line-height:1.5;margin:14px 0}
+.chartGroupTitle{font-size:12px;color:#91a3bd;text-transform:uppercase;letter-spacing:1px;margin:20px 0 9px}
+.chartCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.chartCard{background:linear-gradient(145deg,#17263d,#111d31);border:1px solid #2a3d59;border-radius:11px;padding:13px;min-width:0}
+.chartCard strong{display:block;font-size:14px;margin-bottom:5px}
+.chartCard small{display:block;color:#91a3bd;line-height:1.45;margin-bottom:11px}
+.chartCard a{font-size:12px}
+.chartSources{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+.chartEmpty{color:#91a3bd;padding:16px;border:1px dashed #314563;border-radius:10px}
+@media(max-width:650px){.chartsSearch{flex-wrap:wrap}.chartsSearch input{flex-basis:100%}.chartsSearch button{width:100%}}
+
 </style>
 <style>
 .xpftAuthCard,.xpftProfileStats{max-width:680px}
@@ -538,6 +557,7 @@ button{border-radius:9px}
       <button data-tab="map">Map</button>
       <button data-tab="simbrief">SimBrief Plan</button>
       <button data-tab="flightboard">Табло рейсов</button>
+      <button data-tab="charts">Charts</button>
       <div class="navGroup">Flight</div>
       <button data-tab="live">Сейчас</button>
       <button data-tab="log">Flights</button>
@@ -696,7 +716,13 @@ button{border-radius:9px}
  <div id="fleetList" class="fleetGrid"></div>
 </section>
 <section class="tab" id="tab-flightboard"><iframe id="flightBoardFrame" title="Табло рейсов" style="width:100%;height:100%;border:0;background:transparent;border-radius:10px"></iframe></section>
-  <section class="tab" id="tab-profile">
+  
+<section class="tab" id="tab-charts">
+  <div class="pageTop"><div><h2>Авиaционные карты</h2><p>Поиск карт аэропорта по коду ICAO</p></div><span class="pill air">AERONAUTICAL CHARTS</span></div>
+  <div class="chartsSearch"><input id="chartsIcao" maxlength="4" value="USSS" placeholder="Например, USSS" aria-label="Код ICAO аэропорта"><button type="button" id="chartsSearchBtn">Найти карты</button></div>
+  <div id="chartsResults" aria-live="polite"></div>
+</section>
+<section class="tab" id="tab-profile">
     <div class="pageTop"><div><h2>Pilot Center</h2><p>Профиль, друзья и сообщество пилотов в одном месте</p></div><span class="pill air">PILOT CENTER</span></div><div class="xpftCenterTabs"><button type="button" class="settingAction active" data-center-pane="profile">Мой профиль</button><button type="button" class="settingAction" data-center-pane="friends">Друзья</button></div>
     <div class="card xpftAuthCard" id="xpftAuthCard">
       <h3>Вход / Регистрация</h3>
@@ -2587,5 +2613,44 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
 <script>
 (function(){function sync(){const pick=id=>{const e=document.getElementById(id);return e?e.textContent.trim():'—'};const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};set('xdAlt',pick('alt')+' '+pick('u-alt'));set('xdSpeed',pick('gs')+' '+pick('u-gs'));set('xdVs',pick('vs')+' '+pick('u-vs'));set('xdFuel',pick('fuel')+' kg');const dot=document.getElementById('dot');set('xdConnection',dot&&dot.classList.contains('on')?'X-PLANE CONNECTED':'ОЖИДАНИЕ X-PLANE');}setInterval(sync,1000);sync();})();
 </script>
+
+<script>
+(function(){
+ const input=document.getElementById('chartsIcao'),button=document.getElementById('chartsSearchBtn'),out=document.getElementById('chartsResults');
+ if(!input||!button||!out)return;
+ const types=[
+  ['Airport / Aerodrome','Аэродромная схема и основные данные аэропорта.'],
+  ['Ground / Taxi','Схема руления, перроны и стоянки.'],
+  ['SID','Стандартные схемы вылета по приборам.'],
+  ['STAR','Стандартные схемы прибытия.'],
+  ['Approach / IAP','Карты захода на посадку: ILS, RNAV и другие процедуры.'],
+  ['Area / Enroute','Районные и маршрутные карты.'],
+  ['Obstacles','Карты препятствий и высотных ограничений.']
+ ];
+ function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ function search(){
+  const icao=input.value.trim().toUpperCase();
+  if(!/^[A-Z]{4}$/.test(icao)){out.innerHTML='<div class="chartEmpty">Введи корректный четырёхбуквенный код ICAO, например USSS.</div>';return;}
+  input.value=icao;
+  const nav='https://navigraph.com/airport/'+icao;
+  const vatrus='https://old.vatrus.info/airport/'+icao.toLowerCase()+'?lang=eng';
+  const official='https://www.caica.ru/';
+  const isUSSS=icao==='USSS';
+  out.innerHTML=
+   '<div class="chartsMeta"><span class="chartsPill">ICAO: '+icao+'</span><span class="chartsPill">'+(isUSSS?'Кольцово · Екатеринбург':'Аэропорт по ICAO')+'</span><span class="chartsPill">Источники указаны у каждой базы</span></div>'+
+   (isUSSS?'<div class="chartsWarning"><strong>Важно по USSS:</strong> каталог VATRUS показывает для Кольцово архивный выпуск AIRAC AIP AMDT 03/21. Эти схемы старые и не должны использоваться для реального планирования или выполнения полёта. Для актуальных процедур сверяйся с действующим официальным AIP и NOTAM.</div>':'<div class="chartsWarning">Наличие и актуальность конкретных схем зависят от страны и поставщика. Перед использованием обязательно проверь действующий цикл AIRAC и NOTAM.</div>')+
+   '<div class="chartGroupTitle">Типы авиационных карт</div><div class="chartCards">'+types.map(t=>'<article class="chartCard"><strong>'+t[0]+'</strong><small>'+t[1]+'</small><a href="'+nav+'" target="_blank" rel="noopener noreferrer">Открыть в Navigraph ↗</a></article>').join('')+'</div>'+
+   '<div class="chartGroupTitle">Базы и первоисточники</div><div class="chartSources">'+
+   '<a class="chartSourceLink" href="'+nav+'" target="_blank" rel="noopener noreferrer">Navigraph Charts ↗</a>'+
+   '<a class="chartSourceLink" href="'+vatrus+'" target="_blank" rel="noopener noreferrer">Каталог VATRUS ↗</a>'+
+   '<a class="chartSourceLink" href="'+official+'" target="_blank" rel="noopener noreferrer">Официальный AIP России (CAICA) ↗</a>'+
+   '</div><p class="hint" style="margin-top:12px">Карты открываются у поставщика-источника. Navigraph может требовать подписку; официальный портал AIP может требовать регистрацию. Встроенная копия карты не подменяет официальную публикацию.</p>';
+ }
+ button.addEventListener('click',search);
+ input.addEventListener('keydown',e=>{if(e.key==='Enter')search();});
+ search();
+})();
+</script>
+
 </body>
 </html>
