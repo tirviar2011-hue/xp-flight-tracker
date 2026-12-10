@@ -433,6 +433,8 @@ body.light #flightDetailPanel{background:rgba(249,252,255,.97)}
 .xpftFriendCard .xpftFriendInfo b{display:block;overflow-wrap:anywhere}
 .xpftFriendCard .xpftFriendInfo small{display:block;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
 .xpftEmpty{color:var(--muted);font-size:12px;padding:8px 0}
+.xpftCenterTabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}.xpftCenterTabs button.active{border-color:var(--accent);background:rgba(124,92,255,.16)}
+.xpftFlightPhotos{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.xpftPhotoGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:8px}.xpftPhotoThumb{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;border:1px solid var(--line)}.xpftPhotoThumbWrap{position:relative}.xpftPhotoThumbWrap button{position:absolute;right:4px;top:4px;padding:3px 7px;min-height:24px;background:#111a;color:white;border-radius:6px}
 </style>
 </head>
 <body>
@@ -457,8 +459,7 @@ body.light #flightDetailPanel{background:rgba(249,252,255,.97)}
       <button data-tab="fleet">My Fleet</button>
       <div class="navGroup">Pilot</div>
       <button class="active" data-tab="xp">XP · Карьера</button>
-      <button data-tab="profile">My Profile</button>
-      <button data-tab="friends">Friends</button>
+      <button data-tab="profile">Pilot Center</button>
       <div class="navGroup">System</div>
       <button data-tab="settings">Settings</button>
     </nav>
@@ -605,7 +606,7 @@ body.light #flightDetailPanel{background:rgba(249,252,255,.97)}
 </section>
 <section class="tab" id="tab-flightboard"><iframe id="flightBoardFrame" title="Табло рейсов" style="width:100%;height:100%;border:0;background:transparent;border-radius:10px"></iframe></section>
   <section class="tab" id="tab-profile">
-    <div class="pageTop"><div><h2>My Profile</h2><p>Аккаунт пилота XP Flight Tracker</p></div><span class="pill air">PILOT ACCOUNT</span></div>
+    <div class="pageTop"><div><h2>Pilot Center</h2><p>Профиль, друзья и сообщество пилотов в одном месте</p></div><span class="pill air">PILOT CENTER</span></div><div class="xpftCenterTabs"><button type="button" class="settingAction active" data-center-pane="profile">Мой профиль</button><button type="button" class="settingAction" data-center-pane="friends">Друзья</button></div>
     <div class="card xpftAuthCard" id="xpftAuthCard">
       <h3>Вход / Регистрация</h3>
       <p class="hint">Войди через Google или зарегистрируйся по электронной почте.</p>
@@ -625,11 +626,7 @@ body.light #flightDetailPanel{background:rgba(249,252,255,.97)}
       <div class="xpftProfileStats"><div><small>Друзья</small><b id="xpftFriendCount">0</b></div><div><small>Статус</small><b>Онлайн аккаунт</b></div></div>
     </div>
   </section>
-  <section class="tab" id="tab-friends">
-    <div class="pageTop"><div><h2>Friends</h2><p>Добавляй других пилотов по email и открывай их профили.</p></div><span class="pill air">PILOT NETWORK</span></div>
-    <div class="card" id="xpftFriendsGate"><div class="hint">Сначала войди в аккаунт во вкладке My Profile.</div></div>
-    <div class="card" id="xpftFriendsPanel" style="display:none"><h3>Добавить друга</h3><div class="xpftFriendAdd"><input id="xpftFriendEmail" type="email" placeholder="Email друга"><button id="xpftAddFriendBtn" class="settingAction">＋ Добавить</button></div><div id="xpftFriendsMessage" class="hint" role="status" style="margin-top:8px"></div><h3 style="margin-top:18px">Мои друзья</h3><div id="xpftFriendsList" class="xpftFriendsList"><div class="hint">Загрузка…</div></div></div>
-  </section>
+  <div id="xpftFriendsPane" style="display:none"><div class="pageTop"><div><h2>Друзья</h2><p>Добавляй пилотов и открывай их профили.</p></div><span class="pill air">PILOT NETWORK</span></div><div class="card" id="xpftFriendsGate"><div class="hint">Сначала войди в аккаунт в разделе Pilot Center.</div></div><div class="card" id="xpftFriendsPanel" style="display:none"><h3>Добавить друга</h3><div class="xpftFriendAdd"><input id="xpftFriendEmail" type="email" placeholder="Email друга"><button id="xpftAddFriendBtn" class="settingAction">＋ Добавить</button></div><div id="xpftFriendsMessage" class="hint" role="status" style="margin-top:8px"></div><h3 style="margin-top:18px">Мои друзья</h3><div id="xpftFriendsList" class="xpftFriendsList"><div class="hint">Загрузка…</div></div></div></div>
   </main>
 </div>
 
@@ -1665,6 +1662,7 @@ function renderJournalCards(list){
       loadFlights();
     };
     box.appendChild(d);
+    if(window.xpftFlightPhotoUI)window.xpftFlightPhotoUI(d,f).catch(e=>console.warn("flight photos",e));
   });
 }
 
@@ -2419,8 +2417,8 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
   }
   function setSignedIn(user){
     currentUser=user||null;
+    const friendsPane=el("xpftFriendsPane");el("xpftProfileCard").style.display=(user&&(!friendsPane||friendsPane.style.display!=="block"))?"block":"none";
     el("xpftAuthCard").style.display=user?"none":"block";
-    el("xpftProfileCard").style.display=user?"block":"none";
     el("xpftFriendsGate").style.display=user?"none":"block";
     el("xpftFriendsPanel").style.display=user?"block":"none";
     if(user){loadProfile(user).then(loadFriends).catch(e=>message("xpftProfileMessage",e.message,true));}
@@ -2440,6 +2438,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     catch(e){message("xpftAuthMessage",e.message,true);}
   });
   el("xpftSignOutBtn").addEventListener("click",()=>auth.signOut());
+  document.querySelectorAll("[data-center-pane]").forEach(btn=>btn.addEventListener("click",()=>{const friends=btn.dataset.centerPane==="friends";el("xpftFriendsPane").style.display=friends?"block":"none";el("xpftProfileCard").style.display=(!friends&&currentUser)?"block":"none";el("xpftAuthCard").style.display=currentUser?"none":"block";document.querySelectorAll("[data-center-pane]").forEach(b=>b.classList.toggle("active",b===btn));}));
   el("xpftAvatarFile").addEventListener("change",async()=>{const file=el("xpftAvatarFile").files&&el("xpftAvatarFile").files[0];if(!file)return;try{const data=await xpftCompressImage(file,320,0.72);el("xpftAvatarPreview").dataset.avatarData=data;avatar(el("xpftAvatarPreview"),data);message("xpftProfileMessage","Фото выбрано. Нажми «Сохранить профиль».");}catch(e){message("xpftProfileMessage","Не удалось обработать фото: "+e.message,true);}});
   el("xpftSaveProfileBtn").addEventListener("click",async()=>{
     if(!currentUser)return;
@@ -2479,6 +2478,9 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     if(user){message("xpftAuthMessage","");}
   });
 })();
+</script>
+<script>
+(function(){const DB="xpft-flight-photo-db",STORE="photos";function openDB(){return new Promise((ok,no)=>{const q=indexedDB.open(DB,1);q.onupgradeneeded=()=>q.result.createObjectStore(STORE,{keyPath:"id"});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}async function get(id){const d=await openDB();return new Promise((ok,no)=>{const q=d.transaction(STORE).objectStore(STORE).get(id);q.onsuccess=()=>ok(q.result?q.result.photos:[]);q.onerror=()=>no(q.error);});}async function put(id,photos){const d=await openDB();return new Promise((ok,no)=>{const q=d.transaction(STORE,"readwrite").objectStore(STORE).put({id,photos});q.onsuccess=()=>ok();q.onerror=()=>no(q.error);});}window.xpftFlightPhotoUI=async function(card,f){const id=String(f.id),w=document.createElement("div");w.className="xpftFlightPhotos";w.innerHTML='<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>📷 Фото рейса</b><label class="settingAction" style="cursor:pointer">＋ Добавить фото<input type="file" accept="image/*" multiple style="display:none"></label></div><div class="hint" style="margin-top:5px">Выбирай снимки из галереи (до 8 фото на рейс).</div><div class="xpftPhotoGrid"></div>';const grid=w.querySelector(".xpftPhotoGrid"),input=w.querySelector("input");async function paint(){const a=await get(id);grid.innerHTML="";a.forEach((src,i)=>{const b=document.createElement("div");b.className="xpftPhotoThumbWrap";b.innerHTML='<img class="xpftPhotoThumb" alt="Фото рейса"><button type="button" title="Удалить фото">×</button>';b.querySelector("img").src=src;b.querySelector("button").onclick=async e=>{e.stopPropagation();const p=await get(id);p.splice(i,1);await put(id,p);paint();};grid.appendChild(b);});}input.onchange=async()=>{try{let a=await get(id);for(const file of [...(input.files||[])].slice(0,8-a.length)){if(a.length>=8)break;a.push(await xpftCompressImage(file,1000,0.65));}await put(id,a);await paint();}catch(e){alert("Не удалось сохранить фото. Возможно, недостаточно места в браузере.");}input.value="";};card.appendChild(w);await paint();};})();
 </script>
 </body>
 </html>
