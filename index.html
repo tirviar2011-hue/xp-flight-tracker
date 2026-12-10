@@ -38,7 +38,7 @@
   nav button[data-tab="dashboard"]::before { content:"⌂"; }
   nav button[data-tab="flightboard"]::before { content:"▦"; }
   nav button[data-tab="fleet"]::before { content:"▱"; }
-  nav button[data-tab="charts"]::before { content:"▤"; }
+  nav button[data-tab="charts"]::before { content:none!important; display:none!important; }
   nav button[data-tab="settings"]::before { content:"⚙"; }
   nav button:hover { background:rgba(76,201,240,.06); color:#dce8f8; border-color:rgba(76,201,240,.12); }
   nav button.active { color:#e8f5ff; background:linear-gradient(90deg,rgba(76,201,240,.14),rgba(76,201,240,.04)); border-color:rgba(76,201,240,.24); box-shadow:inset 2px 0 #4cc9f0; }
@@ -571,7 +571,7 @@ button{border-radius:9px}
       <button data-tab="map">Map</button>
       <button data-tab="simbrief">SimBrief Plan</button>
       <button data-tab="flightboard">Табло рейсов</button>
-      <button data-tab="charts">Charts</button>
+      <button data-tab="charts"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:22px;flex:none;font-size:16px;line-height:1">🗺️</span>Charts</button>
       <div class="navGroup">Flight</div>
       <button data-tab="live">Сейчас</button>
       <button data-tab="log">Flights</button>
