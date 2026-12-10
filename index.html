@@ -203,7 +203,9 @@
   .routeSummary .tile { padding:10px; }
 
 #tab-flightboard { padding: 10px !important; }
-#tab-flightboard iframe { display:block; min-height:100%; }
+#tab-flightboard { padding: 10px !important; min-height: calc(100vh - 90px); overflow: visible !important; }
+#tab-flightboard iframe { display:block; width:100%; height:calc(100vh - 110px) !important; min-height:760px !important; border:0; }
+
 
   #xpftTouchToast{position:fixed;z-index:9999;top:22px;left:50%;transform:translateX(-50%);display:none;background:#12352b;border:1px solid #3ddc97;border-radius:14px;padding:16px 24px;text-align:center;box-shadow:0 12px 36px #0008;color:#e6fff5}
   #xpftTouchToast strong{font-size:25px;color:#3ddc97;display:block;margin-bottom:4px}
