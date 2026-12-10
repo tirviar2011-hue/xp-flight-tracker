@@ -487,6 +487,12 @@ button{border-radius:9px}
 .mapPlaneTag{position:absolute;left:39px;top:-9px;min-width:178px;padding:7px 9px;background:rgba(9,16,28,.94);border:1px solid rgba(76,201,240,.48);border-radius:9px;color:#e6edf7;box-shadow:0 5px 20px rgba(0,0,0,.38);font:11px/1.25 -apple-system,BlinkMacSystemFont,sans-serif;backdrop-filter:blur(8px);pointer-events:none;white-space:nowrap}
 .mapPlaneTag>b{display:block;color:#70dafa;font-size:10px;letter-spacing:.65px;margin-bottom:5px;max-width:166px;overflow:hidden;text-overflow:ellipsis}
 .mapPlaneTag>span{display:flex;align-items:baseline;gap:5px}.mapPlaneTag i{font-style:normal;color:#8092aa;font-size:8px;letter-spacing:.4px}.mapPlaneTag strong{font-size:11px;font-variant-numeric:tabular-nums;color:#f5f8ff}.mapPlaneTag em{position:absolute;right:7px;top:-7px;padding:2px 5px;border-radius:5px;background:#3ddc97;color:#08150f;font-style:normal;font-size:8px;font-weight:800;letter-spacing:.5px}
+
+/* Remove the four extra flight telemetry readouts from the main map/home HUD. */
+#hudMetrics,#hudLiveMini{display:none!important}
+#hudNowPanel .hudNowRow:has(#nowAlt),#hudNowPanel .hudNowRow:has(#nowGs),#hudNowPanel .hudNowRow:has(#nowVs),#hudNowPanel .hudNowRow:has(#nowFuel){display:none!important}
+/* Give Pilot Center a clearly visible aviation icon in the sidebar. */
+#side nav button[data-tab="profile"]::before{content:"✈";color:#7c5cff;font-size:16px;opacity:1}
 </style>
 <style>
 .xpftAuthCard,.xpftProfileStats{max-width:680px}
