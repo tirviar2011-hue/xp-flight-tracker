@@ -2643,24 +2643,34 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
   const input=document.getElementById('chartsIcao'),button=document.getElementById('chartsSearchBtn'),out=document.getElementById('chartsResults');
   if(!input||!button||!out)return;
   const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const root='https://www.caiga.ru/ANI_Official/Aip/aipsource1/aip/ad/ad2/';
+  const airports={
+   USSS:{name:'Екатеринбург · Кольцово',cycle:'AIP Russia 10/24 · 14.09.2024',items:[
+    ['Карта аэродрома ICAO','Aerodrome Chart','1-ad2-rus-usss-031-031-1.pdf'],
+    ['Карта наземного движения','Ground Movement Chart','1-ad2-rus-usss-039.pdf'],
+    ['Карта захода ILS Z RWY 26L','Instrument Approach Chart','1-ad2-rus-usss-098.pdf']
+   ]},
+   UUEE:{name:'Москва · Шереметьево',cycle:'AIP Russia 10/24 · 14.09.2024',items:[
+    ['Карта аэродрома ICAO','Aerodrome Chart','1-ad2-rus-uuee-031-031-2.pdf'],
+    ['Карта наземного движения','Ground Movement Chart','1-ad2-rus-uuee-039.pdf'],
+    ['Карта захода ILS RWY 06L','Instrument Approach Chart','1-ad2-rus-uuee-097.pdf'],
+    ['Карта захода LOC RWY 06C','Instrument Approach Chart','1-ad2-rus-uuee-105.pdf']
+   ]}
+  };
   function search(){
    const code=input.value.trim().toUpperCase();
-   if(!/^[A-Z]{4}$/.test(code)){out.innerHTML='<div class="chartEmpty">Нужен четырёхбуквенный код ICAO, например KJFK, EGLL, LFPG или USSS.</div>';return;}
+   if(!/^[A-Z]{4}$/.test(code)){out.innerHTML='<div class="chartEmpty">Введи четырёхбуквенный ICAO-код: например UUEE, USSS, KJFK или EGLL.</div>';return;}
    input.value=code;
-   if(code==='USSS'){
-    const items=[
-     ['Схема руления / стоянки','Ground Movement / Parking Chart','21 MAR 2024','https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-040-040-12.pdf'],
-     ['Заход ILS Z RWY 26L','Instrument Approach Chart','10 AUG 2023','https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-098.pdf'],
-     ['Заход GLS RWY 26R','Instrument Approach Chart','02 NOV 2023','https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-158.pdf']
-    ];
-    out.innerHTML='<div class="chartsMeta"><span class="chartsPill">USSS · Кольцово</span><span class="chartsPill">Найдены архивные документы</span></div><div class="chartsWarning"><strong>Внимание:</strong> эти документы не подтверждены как действующие. Только для ознакомления и симулятора, не для реальной навигации.</div><div class="chartGroupTitle">Найденные PDF</div><div class="chartCards">'+items.map((d,i)=>'<button type="button" class="chartCard chartPick" data-i="'+i+'"><strong>'+d[0]+'</strong><small>'+d[1]+' · '+d[2]+'</small></button>').join('')+'</div><div class="chartGroupTitle" id="chartViewerTitle">Просмотр карты</div><div style="height:70vh;min-height:420px;border:1px solid #2a3d59;border-radius:10px;overflow:hidden;background:#fff"><iframe id="chartPdfViewer" title="PDF aviation chart" src="'+items[0][3]+'#toolbar=1&navpanes=0" style="width:100%;height:100%;border:0"></iframe></div>';
-    out.querySelectorAll('.chartPick').forEach(btn=>btn.addEventListener('click',()=>{const d=items[Number(btn.dataset.i)];document.getElementById('chartPdfViewer').src=d[3]+'#toolbar=1&navpanes=0';document.getElementById('chartViewerTitle').textContent=d[0]+' · '+d[2];}));
+   const airport=airports[code];
+   if(airport){
+    const cards=airport.items.map((d,i)=>'<button type="button" class="chartCard chartPick" data-i="'+i+'"><strong>'+esc(d[0])+'</strong><small>'+esc(d[1])+'</small></button>').join('');
+    out.innerHTML='<div class="chartsMeta"><span class="chartsPill">'+code+'</span><span class="chartsPill">'+esc(airport.name)+'</span><span class="chartsPill">'+esc(airport.cycle)+'</span></div><div class="chartsWarning">Документы из опубликованного AIP Russia 10/24 (сентябрь 2024). Это не подтверждение актуальности на сегодня. Используй только для симулятора/ознакомления, не для реальной навигации.</div><div class="chartGroupTitle">Доступные карты · '+airport.items.length+'</div><div class="chartCards">'+cards+'</div><div class="chartGroupTitle" id="chartViewerTitle">Просмотр карты</div><div style="height:70vh;min-height:420px;border:1px solid #2a3d59;border-radius:10px;overflow:hidden;background:#fff"><iframe id="chartPdfViewer" title="Авиационная карта '+code+'" src="'+root+code.toLowerCase()+'/'+airport.items[0][2]+'#toolbar=1&navpanes=0&view=FitH" style="width:100%;height:100%;border:0"></iframe></div>';
+    out.querySelectorAll('.chartPick').forEach(btn=>btn.addEventListener('click',()=>{const d=airport.items[Number(btn.dataset.i)];document.getElementById('chartPdfViewer').src=root+code.toLowerCase()+'/'+d[2]+'#toolbar=1&navpanes=0&view=FitH';document.getElementById('chartViewerTitle').textContent=d[0];}));
    }else{
-    out.innerHTML='<div class="chartsMeta"><span class="chartsPill">ICAO: '+esc(code)+'</span><span class="chartsPill">Поиск по всему миру</span></div><div class="chartsWarning">Код принят. Для этого аэропорта в текущей библиотеке ещё нет проверенного прямого PDF-источника. Международный поиск не должен подменять официальные карты случайными файлами: публикации хранятся в национальных AIP. Поддержку стран и аэропортов нужно подключать по проверенным источникам.</div><div class="chartGroupTitle">Что ищется</div><div class="chartCards"><div class="chartCard"><strong>Aerodrome / Ground</strong><small>Аэродром, руление и стоянки</small></div><div class="chartCard"><strong>SID / STAR</strong><small>Вылет и прибытие</small></div><div class="chartCard"><strong>Approach</strong><small>ILS, RNAV и другие заходы</small></div><div class="chartCard"><strong>Enroute</strong><small>Районные и маршрутные карты</small></div></div>';
+    out.innerHTML='<div class="chartsMeta"><span class="chartsPill">ICAO: '+esc(code)+'</span><span class="chartsPill">Поиск по базе AIP</span></div><div class="chartsWarning">Для '+esc(code)+' пока нет проверенного набора прямых PDF в локальном каталоге сайта. Это не означает, что аэропорт не имеет карт: у каждой страны свой AIP и формат публикации. Не показываю случайные или несуществующие PDF.</div><div class="chartGroupTitle">Каталог AIP России</div><div style="height:65vh;min-height:420px;border:1px solid #2a3d59;border-radius:10px;overflow:hidden;background:#fff"><iframe title="Каталог AIP России" src="https://vatrus.info/chart/aip_ru?lang=rus" style="width:100%;height:100%;border:0;background:white"></iframe></div><p class="hint">Каталог встроен в XP Flight Tracker. В нём можно найти опубликованные аэропорты России и открыть их карты прямо здесь.</p>';
    }
   }
-  button.onclick=search;input.onkeydown=e=>{if(e.key==='Enter')search();};
-  search();
+  button.onclick=search;input.onkeydown=e=>{if(e.key==='Enter')search();};search();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
