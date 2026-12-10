@@ -2618,37 +2618,39 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
 (function(){
  const input=document.getElementById('chartsIcao'),button=document.getElementById('chartsSearchBtn'),out=document.getElementById('chartsResults');
  if(!input||!button||!out)return;
- const types=[
-  ['Airport / Aerodrome','Аэродромная схема и основные данные аэропорта.'],
-  ['Ground / Taxi','Схема руления, перроны и стоянки.'],
-  ['SID','Стандартные схемы вылета по приборам.'],
-  ['STAR','Стандартные схемы прибытия.'],
-  ['Approach / IAP','Карты захода на посадку: ILS, RNAV и другие процедуры.'],
-  ['Area / Enroute','Районные и маршрутные карты.'],
-  ['Obstacles','Карты препятствий и высотных ограничений.']
+ const pdf='https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-txt.pdf';
+ const groups=[
+  {name:'Аэродромная схема',desc:'Aerodrome Chart — ICAO',page:31},
+  {name:'Схема руления',desc:'Aerodrome Ground Movement Chart — ICAO',page:39},
+  {name:'Стоянки и перроны',desc:'Aircraft Parking / Docking Chart — ICAO',page:40},
+  {name:'Районная карта',desc:'Area Chart — ICAO',page:55},
+  {name:'SID',desc:'Standard Departure Chart — Instrument',page:61},
+  {name:'STAR',desc:'Standard Arrival Chart — Instrument',page:90},
+  {name:'Заходы на посадку',desc:'Instrument Approach Chart — ICAO',page:100}
  ];
- function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
- function search(){
-  const icao=input.value.trim().toUpperCase();
-  if(!/^[A-Z]{4}$/.test(icao)){out.innerHTML='<div class="chartEmpty">Введи корректный четырёхбуквенный код ICAO, например USSS.</div>';return;}
-  input.value=icao;
-  const nav='https://navigraph.com/airport/'+icao;
-  const vatrus='https://old.vatrus.info/airport/'+icao.toLowerCase()+'?lang=eng';
-  const official='https://www.caica.ru/';
-  const isUSSS=icao==='USSS';
-  out.innerHTML=
-   '<div class="chartsMeta"><span class="chartsPill">ICAO: '+icao+'</span><span class="chartsPill">'+(isUSSS?'Кольцово · Екатеринбург':'Аэропорт по ICAO')+'</span><span class="chartsPill">Источники указаны у каждой базы</span></div>'+
-   (isUSSS?'<div class="chartsWarning"><strong>Важно по USSS:</strong> каталог VATRUS показывает для Кольцово архивный выпуск AIRAC AIP AMDT 03/21. Эти схемы старые и не должны использоваться для реального планирования или выполнения полёта. Для актуальных процедур сверяйся с действующим официальным AIP и NOTAM.</div>':'<div class="chartsWarning">Наличие и актуальность конкретных схем зависят от страны и поставщика. Перед использованием обязательно проверь действующий цикл AIRAC и NOTAM.</div>')+
-   '<div class="chartGroupTitle">Типы авиационных карт</div><div class="chartCards">'+types.map(t=>'<article class="chartCard"><strong>'+t[0]+'</strong><small>'+t[1]+'</small><a href="'+nav+'" target="_blank" rel="noopener noreferrer">Открыть в Navigraph ↗</a></article>').join('')+'</div>'+
-   '<div class="chartGroupTitle">Базы и первоисточники</div><div class="chartSources">'+
-   '<a class="chartSourceLink" href="'+nav+'" target="_blank" rel="noopener noreferrer">Navigraph Charts ↗</a>'+
-   '<a class="chartSourceLink" href="'+vatrus+'" target="_blank" rel="noopener noreferrer">Каталог VATRUS ↗</a>'+
-   '<a class="chartSourceLink" href="'+official+'" target="_blank" rel="noopener noreferrer">Официальный AIP России (CAICA) ↗</a>'+
-   '</div><p class="hint" style="margin-top:12px">Карты открываются у поставщика-источника. Navigraph может требовать подписку; официальный портал AIP может требовать регистрацию. Встроенная копия карты не подменяет официальную публикацию.</p>';
+ function show(){
+  const code=input.value.trim().toUpperCase();
+  if(!/^[A-Z]{4}$/.test(code)){out.innerHTML='<div class="chartEmpty">Введи корректный четырёхбуквенный код ICAO, например USSS.</div>';return;}
+  input.value=code;
+  if(code!=='USSS'){
+   out.innerHTML='<div class="chartsWarning">Для '+code+' пока не подключён проверенный встроенный источник PDF. Не буду подставлять чужие или выдуманные карты. Сейчас подключён реальный комплект AIP для USSS (Кольцово).</div>';
+   return;
+  }
+  out.innerHTML='<div class="chartsMeta"><span class="chartsPill">USSS · Кольцово</span><span class="chartsPill">AIP AD 2 · выпуск 21 MAR 2024</span><span class="chartsPill">Просмотр внутри XP Flight Tracker</span></div>'+
+   '<div class="chartsWarning"><strong>Важное предупреждение:</strong> это доступная копия AIP с датой 21 марта 2024 года, а не подтверждённая текущая редакция. Используй только для ознакомления и симулятора, не для реальной навигации. Для реального полёта необходимы действующий официальный AIP, поправки AIRAC и NOTAM.</div>'+
+   '<div class="chartGroupTitle">Карты аэродрома</div><div class="chartCards">'+groups.map((g,i)=>'<button type="button" class="chartCard chartPick" data-page="'+g.page+'" style="text-align:left;color:inherit;cursor:pointer"><strong>'+g.name+'</strong><small>'+g.desc+'</small><span class="chartsPill">Открыть в просмотрщике</span></button>').join('')+'</div>'+
+   '<div class="chartGroupTitle" id="chartViewerTitle">Документ AIP — USSS</div><div class="chartPdfFrame" style="height:min(72vh,850px);min-height:420px;border:1px solid #2a3d59;border-radius:12px;overflow:hidden;background:#0b1220"><iframe id="chartPdfViewer" title="AIP USSS PDF viewer" src="'+pdf+'#page=24&toolbar=1&navpanes=0&view=FitH" style="width:100%;height:100%;border:0;background:white"></iframe></div>'+
+   '<p class="hint" style="margin-top:10px">PDF отображается прямо здесь. Масштабирование и перелистывание доступны средствами встроенного просмотрщика браузера. Если встроенный просмотр PDF отключён в браузере, область может остаться пустой.</p>';
+  out.querySelectorAll('.chartPick').forEach(b=>b.addEventListener('click',()=>{
+   const page=b.dataset.page,viewer=document.getElementById('chartPdfViewer');
+   viewer.src=pdf+'#page='+page+'&toolbar=1&navpanes=0&view=FitH';
+   document.getElementById('chartViewerTitle').textContent='AIP USSS — '+b.querySelector('strong').textContent;
+   document.getElementById('chartViewerTitle').scrollIntoView({behavior:'smooth',block:'start'});
+  }));
  }
- button.addEventListener('click',search);
- input.addEventListener('keydown',e=>{if(e.key==='Enter')search();});
- search();
+ button.addEventListener('click',show);
+ input.addEventListener('keydown',e=>{if(e.key==='Enter')show();});
+ show();
 })();
 </script>
 
