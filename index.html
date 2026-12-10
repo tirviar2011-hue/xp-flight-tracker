@@ -553,10 +553,36 @@ button{border-radius:9px}
 .xpftCenterTabs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}.xpftCenterTabs button.active{border-color:var(--accent);background:rgba(124,92,255,.16)}
 .xpftFlightPhotos{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.xpftPhotoGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:8px}.xpftPhotoThumb{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;border:1px solid var(--line)}.xpftPhotoThumbWrap{position:relative}.xpftPhotoThumbWrap button{position:absolute;right:4px;top:4px;padding:3px 7px;min-height:24px;background:#111a;color:white;border-radius:6px}
 
-/* Active navigation follows the user's selected accent color. */
-#side nav button.active{color:var(--accent)!important;border-color:color-mix(in srgb,var(--accent) 34%,transparent)!important;box-shadow:inset 2px 0 var(--accent)!important;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 18%,transparent),transparent)!important}
+/* Navigation: distinct monochrome icons; active state follows the chosen accent. */
+#side nav button.active{
+  color:var(--accent)!important;
+  border-color:color-mix(in srgb,var(--accent) 34%,transparent)!important;
+  box-shadow:inset 2px 0 var(--accent)!important;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 18%,transparent),transparent)!important;
+}
+#side nav button::before{color:currentColor!important}
 #side nav button.active::before{color:var(--accent)!important}
-#side nav button[data-tab="charts"]::before{content:"▤"!important;display:inline-grid!important;color:inherit!important}
+#side nav button[data-tab="profile"]::before{color:currentColor!important}
+
+/* Map pin: CSS-drawn, not a colorful emoji glyph. */
+#side nav button[data-tab="map"]::before{
+  content:""!important;display:inline-block!important;box-sizing:border-box;
+  width:14px!important;height:14px;flex:0 0 14px;
+  border:2px solid currentColor;border-radius:50% 50% 50% 0;
+  background:transparent;transform:rotate(-45deg);opacity:1;
+}
+
+/* Charts: three bars in a frame, distinct from the map pin. */
+#side nav button[data-tab="charts"]::before{
+  content:""!important;display:inline-block!important;box-sizing:border-box;
+  width:16px!important;height:14px;flex:0 0 16px;
+  border-left:1.5px solid currentColor;border-bottom:1.5px solid currentColor;border-radius:1px;
+  background:
+    linear-gradient(currentColor,currentColor) 3px 7px/2px 5px no-repeat,
+    linear-gradient(currentColor,currentColor) 7px 3px/2px 9px no-repeat,
+    linear-gradient(currentColor,currentColor) 11px 0/2px 12px no-repeat;
+  transform:none;opacity:1;
+}
 </style>
 </head>
 <body>
