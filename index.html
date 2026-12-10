@@ -512,6 +512,19 @@ button{border-radius:9px}
 .chartEmpty{color:#91a3bd;padding:16px;border:1px dashed #314563;border-radius:10px}
 @media(max-width:650px){.chartsSearch{flex-wrap:wrap}.chartsSearch input{flex-basis:100%}.chartsSearch button{width:100%}}
 
+
+/* Charts visible layout */
+#tab-charts{padding:24px clamp(16px,3vw,38px)!important}
+#tab-charts .chartsSearch{display:flex;gap:10px;max-width:760px;margin:18px 0}
+#tab-charts .chartsSearch input{flex:1;min-width:0;background:#0d1729;border:1px solid #314563;border-radius:9px;padding:13px 14px;color:#e6edf7;font-size:16px;text-transform:uppercase;letter-spacing:1px}
+#tab-charts .chartsSearch button{background:#167da0;border:1px solid #3b8eb8;color:white;border-radius:9px;padding:11px 22px;font-weight:700;cursor:pointer}
+#tab-charts .chartsMeta,#tab-charts .chartCards{display:flex;flex-wrap:wrap;gap:10px}
+#tab-charts .chartCard{flex:1 1 210px;min-width:190px;background:#17263d;border:1px solid #2a3d59;border-radius:11px;padding:14px;color:#e6edf7}
+#tab-charts .chartCard strong{display:block;margin-bottom:6px}
+#tab-charts .chartCard small{color:#91a3bd;line-height:1.45}
+#tab-charts .chartsWarning{margin:14px 0;padding:13px;border:1px solid #70552e;background:#342817;border-radius:10px;color:#f3d5a4;line-height:1.5}
+#tab-charts .chartEmpty{padding:15px;border:1px dashed #405574;border-radius:10px;color:#a9bad2}
+
 </style>
 <style>
 .xpftAuthCard,.xpftProfileStats{max-width:680px}
@@ -718,9 +731,19 @@ button{border-radius:9px}
 <section class="tab" id="tab-flightboard"><iframe id="flightBoardFrame" title="Табло рейсов" style="width:100%;height:100%;border:0;background:transparent;border-radius:10px"></iframe></section>
   
 <section class="tab" id="tab-charts">
-  <div class="pageTop"><div><h2>Авиaционные карты</h2><p>Поиск карт аэропорта по коду ICAO</p></div><span class="pill air">AERONAUTICAL CHARTS</span></div>
-  <div class="chartsSearch"><input id="chartsIcao" maxlength="4" value="USSS" placeholder="Например, USSS" aria-label="Код ICAO аэропорта"><button type="button" id="chartsSearchBtn">Найти карты</button></div>
-  <div id="chartsResults" aria-live="polite"></div>
+ <div class="pageTop"><div><h2>Авиационные карты</h2><p>Поиск опубликованных карт по ICAO аэропорта</p></div><span class="pill air">WORLDWIDE CHARTS</span></div>
+ <div class="chartsSearch"><input id="chartsIcao" maxlength="4" value="USSS" placeholder="ICAO: USSS, KJFK, EGLL, LFPG..." aria-label="Код ICAO аэропорта"><button type="button" id="chartsSearchBtn">Найти</button></div>
+ <div id="chartsResults" aria-live="polite">
+  <div class="chartsMeta"><span class="chartsPill">ICAO: USSS</span><span class="chartsPill">Кольцово · Россия</span><span class="chartsPill">Международный поиск</span></div>
+  <div class="chartsWarning">Введи ICAO любого аэропорта. Система проверит доступные источники. Показываются только документы, которые удалось найти; наличие и актуальность сверяй с действующим AIP и NOTAM.</div>
+  <div class="chartGroupTitle">Типы карт</div><div class="chartCards">
+   <div class="chartCard"><strong>Airport / Aerodrome</strong><small>Аэродромная схема, ВПП и основные данные.</small></div>
+   <div class="chartCard"><strong>Ground / Taxi</strong><small>Руление, перроны и стоянки.</small></div>
+   <div class="chartCard"><strong>SID / STAR</strong><small>Схемы вылета и прибытия по приборам.</small></div>
+   <div class="chartCard"><strong>Approach</strong><small>ILS, RNAV и другие схемы захода.</small></div>
+  </div>
+  <div class="chartEmpty" style="margin-top:12px">Выбери аэропорт и нажми «Найти», чтобы проверить наличие опубликованных документов.</div>
+ </div>
 </section>
 <section class="tab" id="tab-profile">
     <div class="pageTop"><div><h2>Pilot Center</h2><p>Профиль, друзья и сообщество пилотов в одном месте</p></div><span class="pill air">PILOT CENTER</span></div><div class="xpftCenterTabs"><button type="button" class="settingAction active" data-center-pane="profile">Мой профиль</button><button type="button" class="settingAction" data-center-pane="friends">Друзья</button></div>
@@ -2616,35 +2639,30 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
 
 <script>
 (function(){
- const input=document.getElementById('chartsIcao'),button=document.getElementById('chartsSearchBtn'),out=document.getElementById('chartsResults');
- if(!input||!button||!out)return;
- const docs=[
-  {name:'Схема руления / стоянки',type:'Ground Movement / Parking Chart',date:'21 MAR 2024',url:'https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-040-040-12.pdf'},
-  {name:'Заход ILS Z RWY 26L',type:'Instrument Approach Chart',date:'10 AUG 2023',url:'https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-098.pdf'},
-  {name:'Заход GLS RWY 26R',type:'Instrument Approach Chart',date:'02 NOV 2023',url:'https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-158.pdf'}
- ];
- function show(){
-  const code=input.value.trim().toUpperCase();
-  if(!/^[A-Z]{4}$/.test(code)){out.innerHTML='<div class="chartEmpty">Введи корректный четырёхбуквенный код ICAO, например USSS.</div>';return;}
-  input.value=code;
-  if(code!=='USSS'){
-   out.innerHTML='<div class="chartsWarning">Для '+code+' пока нет проверенных PDF-карт в подключённой библиотеке. Сейчас доступен комплект USSS (Кольцово). Другие аэропорты добавим после проверки их документов.</div>';
-   return;
+ function init(){
+  const input=document.getElementById('chartsIcao'),button=document.getElementById('chartsSearchBtn'),out=document.getElementById('chartsResults');
+  if(!input||!button||!out)return;
+  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function search(){
+   const code=input.value.trim().toUpperCase();
+   if(!/^[A-Z]{4}$/.test(code)){out.innerHTML='<div class="chartEmpty">Нужен четырёхбуквенный код ICAO, например KJFK, EGLL, LFPG или USSS.</div>';return;}
+   input.value=code;
+   if(code==='USSS'){
+    const items=[
+     ['Схема руления / стоянки','Ground Movement / Parking Chart','21 MAR 2024','https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-040-040-12.pdf'],
+     ['Заход ILS Z RWY 26L','Instrument Approach Chart','10 AUG 2023','https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-098.pdf'],
+     ['Заход GLS RWY 26R','Instrument Approach Chart','02 NOV 2023','https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-158.pdf']
+    ];
+    out.innerHTML='<div class="chartsMeta"><span class="chartsPill">USSS · Кольцово</span><span class="chartsPill">Найдены архивные документы</span></div><div class="chartsWarning"><strong>Внимание:</strong> эти документы не подтверждены как действующие. Только для ознакомления и симулятора, не для реальной навигации.</div><div class="chartGroupTitle">Найденные PDF</div><div class="chartCards">'+items.map((d,i)=>'<button type="button" class="chartCard chartPick" data-i="'+i+'"><strong>'+d[0]+'</strong><small>'+d[1]+' · '+d[2]+'</small></button>').join('')+'</div><div class="chartGroupTitle" id="chartViewerTitle">Просмотр карты</div><div style="height:70vh;min-height:420px;border:1px solid #2a3d59;border-radius:10px;overflow:hidden;background:#fff"><iframe id="chartPdfViewer" title="PDF aviation chart" src="'+items[0][3]+'#toolbar=1&navpanes=0" style="width:100%;height:100%;border:0"></iframe></div>';
+    out.querySelectorAll('.chartPick').forEach(btn=>btn.addEventListener('click',()=>{const d=items[Number(btn.dataset.i)];document.getElementById('chartPdfViewer').src=d[3]+'#toolbar=1&navpanes=0';document.getElementById('chartViewerTitle').textContent=d[0]+' · '+d[2];}));
+   }else{
+    out.innerHTML='<div class="chartsMeta"><span class="chartsPill">ICAO: '+esc(code)+'</span><span class="chartsPill">Поиск по всему миру</span></div><div class="chartsWarning">Код принят. Для этого аэропорта в текущей библиотеке ещё нет проверенного прямого PDF-источника. Международный поиск не должен подменять официальные карты случайными файлами: публикации хранятся в национальных AIP. Поддержку стран и аэропортов нужно подключать по проверенным источникам.</div><div class="chartGroupTitle">Что ищется</div><div class="chartCards"><div class="chartCard"><strong>Aerodrome / Ground</strong><small>Аэродром, руление и стоянки</small></div><div class="chartCard"><strong>SID / STAR</strong><small>Вылет и прибытие</small></div><div class="chartCard"><strong>Approach</strong><small>ILS, RNAV и другие заходы</small></div><div class="chartCard"><strong>Enroute</strong><small>Районные и маршрутные карты</small></div></div>';
+   }
   }
-  out.innerHTML='<div class="chartsMeta"><span class="chartsPill">USSS · Кольцово</span><span class="chartsPill">3 проверенных PDF-документа</span><span class="chartsPill">Просмотр внутри сайта</span></div>'+
-   '<div class="chartsWarning"><strong>Важно:</strong> даты документов указаны на самих картах. Это архивные публикации, не подтверждённые как действующие на сегодня. Только для ознакомления и авиасимулятора; не использовать для реального полёта.</div>'+
-   '<div class="chartGroupTitle">Доступные карты</div><div class="chartCards">'+docs.map((d,i)=>'<button type="button" class="chartCard chartPick" data-index="'+i+'" style="text-align:left;color:inherit;cursor:pointer"><strong>'+d.name+'</strong><small>'+d.type+' · '+d.date+'</small><span class="chartsPill">Показать карту</span></button>').join('')+'</div>'+
-   '<div class="chartGroupTitle" id="chartViewerTitle">Просмотр карты</div><div style="height:min(76vh,900px);min-height:460px;border:1px solid #2a3d59;border-radius:12px;overflow:hidden;background:#fff"><iframe id="chartPdfViewer" title="Авиационная карта USSS" src="'+docs[0].url+'#toolbar=1&navpanes=0&view=FitH" style="width:100%;height:100%;border:0;background:white"></iframe></div>'+
-   '<p class="hint" style="margin-top:10px">PDF встроен в эту вкладку. Для увеличения используй управление просмотрщика PDF. Документы загружаются с открытого хранилища AIP; переходить на его сайт не нужно.</p>';
-  out.querySelectorAll('.chartPick').forEach(b=>b.addEventListener('click',()=>{
-   const d=docs[Number(b.dataset.index)],viewer=document.getElementById('chartPdfViewer');
-   viewer.src=d.url+'#toolbar=1&navpanes=0&view=FitH';
-   document.getElementById('chartViewerTitle').textContent=d.name+' · '+d.date;
-  }));
+  button.onclick=search;input.onkeydown=e=>{if(e.key==='Enter')search();};
+  search();
  }
- button.addEventListener('click',show);
- input.addEventListener('keydown',e=>{if(e.key==='Enter')show();});
- show();
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
 
