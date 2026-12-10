@@ -409,6 +409,53 @@ body.light #flightDetailPanel{background:rgba(249,252,255,.97)}
   .gtable{font-size:11px}
 }
 @media(hover:none){button,.jcard{-webkit-tap-highlight-color:transparent}button{min-height:38px}}
+
+/* XPFT Dashboard redesign */
+:root{--bg:#070c16;--panel:#0d1728;--card:#111f34;--line:#263c59;--accent:#58d7ff;--text:#edf6ff;--muted:#8ba4c2}
+#app{grid-template-columns:250px minmax(0,1fr);background:radial-gradient(ellipse at 80% 0%,rgba(31,104,157,.12),transparent 40%),var(--bg)}
+#side{background:linear-gradient(180deg,#091321,#070c16);border-right:1px solid #1c3049}
+#side header{padding:24px 18px 20px}
+nav{border-bottom:0;padding:18px 12px}
+nav .navGroup{font-size:10px;letter-spacing:1.8px;color:#58718f;padding:12px 12px 5px;text-transform:uppercase}
+nav button{border-radius:10px;padding:12px 14px;font-weight:600;transition:.18s}
+nav button.active{background:linear-gradient(100deg,rgba(88,215,255,.18),rgba(88,215,255,.035));border-color:#244b67;box-shadow:inset 3px 0 #58d7ff}
+#contentArea{background:radial-gradient(ellipse at 80% 0%,rgba(27,94,142,.1),transparent 35%)}
+#contentArea .tab{padding:clamp(18px,3vw,38px);max-width:1600px;margin:0 auto;width:100%}
+.card,.panel,.tile{border:1px solid #263b56!important;border-radius:16px!important;background:linear-gradient(145deg,#122139,#0d182a)!important;box-shadow:0 10px 28px rgba(0,0,0,.16)}
+button{border-radius:9px}
+#xpftDashboard{display:flex;flex-direction:column;gap:22px}
+.xd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.xd-eyebrow{color:#58d7ff;font-size:11px;font-weight:800;letter-spacing:2.4px}
+.xd-title{font-size:clamp(28px,3.6vw,44px);font-weight:850;letter-spacing:-1.5px;margin:8px 0 5px}
+.xd-sub{color:#8ba4c2;font-size:13px}
+.xd-live{display:flex;align-items:center;gap:9px;border:1px solid #24455d;background:#0c2030;border-radius:30px;padding:10px 15px;color:#bfefff;font-size:12px}
+.xd-live i{width:8px;height:8px;border-radius:50%;background:#ffb84d;box-shadow:0 0 12px #ffb84d}
+.xd-hero{position:relative;overflow:hidden;min-height:220px;border-radius:20px;border:1px solid #294760;background:linear-gradient(110deg,#10243a 0%,#102b43 52%,#091727 100%);padding:28px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.xd-hero:after{content:"✈";position:absolute;right:7%;top:-34px;font-size:190px;color:rgba(88,215,255,.07);transform:rotate(-12deg);pointer-events:none}
+.xd-hero h2{font-size:clamp(22px,2.7vw,34px);margin:8px 0 10px;letter-spacing:-.8px}
+.xd-hero p{max-width:500px;color:#a4bad3;line-height:1.7;margin:0}
+.xd-kicker{font-size:10px;letter-spacing:2px;color:#58d7ff;font-weight:800}
+.xd-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.xd-actions button{padding:11px 16px;font-weight:750;border:1px solid #2d506a;background:#16354c;color:#dcf6ff}
+.xd-actions button:first-child{background:#58d7ff;color:#07121e;border-color:#58d7ff}
+.xd-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.xd-stat{padding:20px;border-radius:15px;border:1px solid #243952;background:linear-gradient(145deg,#111f33,#0c1728)}
+.xd-stat label{display:block;color:#819ab7;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.xd-stat strong{display:block;font-size:clamp(22px,2.5vw,32px);letter-spacing:-.7px;margin:12px 0 6px;color:#eff9ff}
+.xd-stat small{font-size:11px;color:#58d7ff}
+.xd-lower{display:grid;grid-template-columns:1.25fr .75fr;gap:14px}
+.xd-section{padding:22px;border-radius:16px;border:1px solid #243952;background:#0e1a2b}
+.xd-sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.xd-sectionhead h3{margin:0;font-size:15px}
+.xd-sectionhead span{color:#6f8ba9;font-size:10px;letter-spacing:1.4px}
+.xd-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #20334b;color:#a8bdd5;font-size:12px}
+.xd-row b{color:#eaf5ff}
+.xd-progress{height:7px;background:#20334a;border-radius:10px;overflow:hidden;margin:13px 0}
+.xd-progress span{display:block;width:42%;height:100%;background:linear-gradient(90deg,#58d7ff,#6d9dff);border-radius:10px}
+.xd-note{font-size:12px;color:#819ab7;line-height:1.7}
+@media(max-width:1050px){.xd-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.xd-lower{grid-template-columns:1fr}}
+@media(max-width:600px){#app{grid-template-columns:1fr;height:auto;min-height:100%}#side{position:relative}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.xd-hero{padding:20px}.xd-stats{grid-template-columns:1fr 1fr}}
+
 </style>
 <style>
 .xpftAuthCard,.xpftProfileStats{max-width:680px}
@@ -450,6 +497,7 @@ body.light #flightDetailPanel{background:rgba(249,252,255,.97)}
     </header>
     <nav>
       <div class="navGroup">Workspace</div>
+      <button data-tab="dashboard" class="active">⌂ Главная</button>
       <button data-tab="map">Map</button>
       <button data-tab="simbrief">SimBrief Plan</button>
       <button data-tab="flightboard">✈ Табло рейсов</button>
@@ -523,6 +571,12 @@ body.light #flightDetailPanel{background:rgba(249,252,255,.97)}
     <section class="tab active" id="tab-xp"><div id="careerRoot"><div class="hint">Загружаю карьеру…</div></div></section>
   </aside>
   <main id="contentArea">
+<section class="tab active" id="tab-dashboard"><div id="xpftDashboard">
+<div class="xd-head"><div><div class="xd-eyebrow">XP FLIGHT TRACKER / FLIGHT DESK</div><div class="xd-title">Полетная панель</div><div class="xd-sub">Твой центр управления виртуальной авиацией</div></div><div class="xd-live"><i></i><span id="xdConnection">ОЖИДАНИЕ X-PLANE</span></div></div>
+<div class="xd-hero"><div><div class="xd-kicker">WELCOME, PILOT</div><h2>Готов к следующему рейсу?</h2><p>Планируй маршрут, следи за параметрами полета и развивай свою карьеру пилота — все инструменты в одном месте.</p><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=map]').click()">Открыть карту ↗</button><button onclick="document.querySelector('nav button[data-tab=simbrief]').click()">Планирование рейса</button></div></div></div>
+<div class="xd-stats"><div class="xd-stat"><label>Высота</label><strong id="xdAlt">— ft</strong><small>ALTITUDE</small></div><div class="xd-stat"><label>Скорость</label><strong id="xdSpeed">— kt</strong><small>GROUND SPEED</small></div><div class="xd-stat"><label>Вертикальная скорость</label><strong id="xdVs">— fpm</strong><small>VERTICAL RATE</small></div><div class="xd-stat"><label>Топливо</label><strong id="xdFuel">— kg</strong><small>FUEL ON BOARD</small></div></div>
+<div class="xd-lower"><div class="xd-section"><div class="xd-sectionhead"><h3>Полетные инструменты</h3><span>QUICK ACCESS</span></div><div class="xd-row"><b>✈ Карта полета</b><span>Маршруты и позиция →</span></div><div class="xd-row"><b>▤ Журнал рейсов</b><span>История полетов →</span></div><div class="xd-row"><b>⌖ Табло рейсов</b><span>Выбор рейса →</span></div><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=live]').click()">Live Flight</button><button onclick="document.querySelector('nav button[data-tab=log]').click()">Мои рейсы</button><button onclick="document.querySelector('nav button[data-tab=flightboard]').click()">Табло</button></div></div>
+<div class="xd-section"><div class="xd-sectionhead"><h3>Карьерный прогресс</h3><span>PILOT STATUS</span></div><div class="xd-kicker">ТВОЯ КАРЬЕРА</div><h2 style="margin:10px 0;font-size:24px">Пилот XP</h2><div class="xd-progress"><span></span></div><p class="xd-note">Открывай раздел «XP · Карьера», чтобы посмотреть свой уровень, достижения и прогресс.</p><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=xp]').click()">Моя карьера ↗</button><button onclick="document.querySelector('nav button[data-tab=profile]').click()">Pilot Center</button></div></div></div></div></section>
     <section class="tab" id="tab-settings">
       <div class="pageTop"><div><h2>Settings</h2><p>Customize your personal flight tracker</p></div><span class="pill air">LOCAL PREFERENCES</span></div>
       <div class="settingsGrid">
@@ -744,7 +798,7 @@ window.__xpftLoadTs=Date.now();
 const mapScreen=document.getElementById('mapScreen');
 const tabButtons=[...document.querySelectorAll('nav button[data-tab]')];
 function activateScreen(key){tabButtons.forEach(b=>b.classList.toggle('active',b.dataset.tab===key));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+key));mapScreen.classList.toggle('active',key==='map');if(key==='log'){loadFlights();setTimeout(()=>{if(historyMap)historyMap.invalidateSize();},100);}if(key==='fleet')renderFleetCards();if(key==='xp'&&window.__xpftReady)refreshCareer();if(key==='live'&&window.__xpftReady)ldKey=null;if(key==='map')setTimeout(()=>map.invalidateSize(),80);}
-tabButtons.forEach(b=>b.onclick=()=>activateScreen(b.dataset.tab));activateScreen('xp');
+tabButtons.forEach(b=>b.onclick=()=>activateScreen(b.dataset.tab));activateScreen('dashboard');
 
 const $ = id => document.getElementById(id);
 const num = n => Number(n).toLocaleString('ru-RU');
@@ -2481,6 +2535,9 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
 </script>
 <script>
 (function(){const DB="xpft-flight-photo-db",STORE="photos";function openDB(){return new Promise((ok,no)=>{const q=indexedDB.open(DB,1);q.onupgradeneeded=()=>q.result.createObjectStore(STORE,{keyPath:"id"});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});}async function get(id){const d=await openDB();return new Promise((ok,no)=>{const q=d.transaction(STORE).objectStore(STORE).get(id);q.onsuccess=()=>ok(q.result?q.result.photos:[]);q.onerror=()=>no(q.error);});}async function put(id,photos){const d=await openDB();return new Promise((ok,no)=>{const q=d.transaction(STORE,"readwrite").objectStore(STORE).put({id,photos});q.onsuccess=()=>ok();q.onerror=()=>no(q.error);});}window.xpftFlightPhotoUI=async function(card,f){const id=String(f.id),w=document.createElement("div");w.className="xpftFlightPhotos";w.innerHTML='<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>📷 Фото рейса</b><label class="settingAction" style="cursor:pointer">＋ Добавить фото<input type="file" accept="image/*" multiple style="display:none"></label></div><div class="hint" style="margin-top:5px">Выбирай снимки из галереи (до 8 фото на рейс).</div><div class="xpftPhotoGrid"></div>';const grid=w.querySelector(".xpftPhotoGrid"),input=w.querySelector("input");async function paint(){const a=await get(id);grid.innerHTML="";a.forEach((src,i)=>{const b=document.createElement("div");b.className="xpftPhotoThumbWrap";b.innerHTML='<img class="xpftPhotoThumb" alt="Фото рейса"><button type="button" title="Удалить фото">×</button>';b.querySelector("img").src=src;b.querySelector("button").onclick=async e=>{e.stopPropagation();const p=await get(id);p.splice(i,1);await put(id,p);paint();};grid.appendChild(b);});}input.onchange=async()=>{try{let a=await get(id);for(const file of [...(input.files||[])].slice(0,8-a.length)){if(a.length>=8)break;a.push(await xpftCompressImage(file,1000,0.65));}await put(id,a);await paint();}catch(e){alert("Не удалось сохранить фото. Возможно, недостаточно места в браузере.");}input.value="";};card.appendChild(w);await paint();};})();
+</script>
+<script>
+(function(){function sync(){const pick=id=>{const e=document.getElementById(id);return e?e.textContent.trim():'—'};const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};set('xdAlt',pick('alt')+' '+pick('u-alt'));set('xdSpeed',pick('gs')+' '+pick('u-gs'));set('xdVs',pick('vs')+' '+pick('u-vs'));set('xdFuel',pick('fuel')+' kg');const dot=document.getElementById('dot');set('xdConnection',dot&&dot.classList.contains('on')?'X-PLANE CONNECTED':'ОЖИДАНИЕ X-PLANE');}setInterval(sync,1000);sync();})();
 </script>
 </body>
 </html>
