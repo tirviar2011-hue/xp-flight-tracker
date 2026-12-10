@@ -2523,7 +2523,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     if(!displayName){message("xpftProfileMessage","Имя пилота не должно быть пустым.",true);return;}
     try{
       await db.collection("users").doc(currentUser.uid).set({uid:currentUser.uid,email:(currentUser.email||"").toLowerCase(),displayName,avatarUrl,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
-      await currentUser.updateProfile({displayName,photoURL:avatarUrl||null});
+      await currentUser.updateProfile({displayName});
       el("xpftProfileHeading").textContent=displayName;avatar(el("xpftAvatarPreview"),avatarUrl);
       message("xpftProfileMessage","Профиль сохранён.");
     }catch(e){message("xpftProfileMessage",e.message,true);}
