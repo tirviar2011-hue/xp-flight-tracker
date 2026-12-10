@@ -456,6 +456,26 @@ button{border-radius:9px}
 @media(max-width:1050px){.xd-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.xd-lower{grid-template-columns:1fr}}
 @media(max-width:600px){#app{grid-template-columns:1fr;height:auto;min-height:100%}#side{position:relative}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.xd-hero{padding:20px}.xd-stats{grid-template-columns:1fr 1fr}}
 
+
+/* Pilot Center spacing and friends pane containment fix */
+#tab-profile{padding-top:clamp(28px,4vh,46px)!important}
+#tab-profile .pageTop{margin-bottom:20px;align-items:center}
+#tab-profile .xpftCenterTabs{position:relative;display:flex;gap:6px;padding:6px;margin:0 0 22px;border:1px solid #263b56;border-radius:14px;background:#0b1728;width:max-content;max-width:100%;box-shadow:0 5px 18px rgba(0,0,0,.14)}
+#tab-profile .xpftCenterTabs button{border:1px solid transparent;border-radius:9px;padding:11px 20px;color:#9bb1cb;background:transparent;font-weight:700;min-width:132px}
+#tab-profile .xpftCenterTabs button.active{color:#eaf8ff;background:linear-gradient(110deg,rgba(88,215,255,.18),rgba(88,215,255,.06));border-color:#2b526d;box-shadow:inset 0 0 0 1px rgba(88,215,255,.04)}
+#tab-profile #xpftFriendsPane{position:relative!important;inset:auto!important;z-index:auto!important;display:none;margin-top:8px;padding-top:2px;clear:both}
+#tab-profile #xpftFriendsPane[style*="display: block"]{display:block}
+#tab-profile #xpftFriendsPane .pageTop{margin:0 0 18px;padding:0 2px}
+#tab-profile #xpftFriendsPane .pageTop h2{font-size:25px}
+#tab-profile #xpftFriendsGate,#tab-profile #xpftFriendsPanel{margin-top:12px;padding:22px;border-radius:16px}
+#tab-profile .xpftFriendAdd{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#tab-profile .xpftFriendAdd input{flex:1;min-width:220px;min-height:42px}
+#tab-profile #xpftAddFriendBtn{min-height:42px;white-space:nowrap}
+#tab-profile #xpftFriendsList{margin-top:12px}
+#tab-profile .xpftFriendCard{border-radius:13px;background:linear-gradient(145deg,#14243a,#0e1a2b);border-color:#263d59;padding:14px;transition:transform .18s,border-color .18s}
+#tab-profile .xpftFriendCard:hover{transform:translateY(-2px);border-color:#3d7899}
+@media(max-width:600px){#tab-profile .xpftCenterTabs{width:100%}#tab-profile .xpftCenterTabs button{flex:1;min-width:0;padding:10px 8px}#tab-profile #xpftFriendsGate,#tab-profile #xpftFriendsPanel{padding:16px}}
+
 </style>
 <style>
 .xpftAuthCard,.xpftProfileStats{max-width:680px}
@@ -679,8 +699,8 @@ button{border-radius:9px}
       <div id="xpftProfileMessage" class="hint" role="status" style="margin-top:10px"></div>
       <div class="xpftProfileStats"><div><small>Друзья</small><b id="xpftFriendCount">0</b></div><div><small>Статус</small><b>Онлайн аккаунт</b></div></div>
     </div>
-  </section>
   <div id="xpftFriendsPane" style="display:none"><div class="pageTop"><div><h2>Друзья</h2><p>Добавляй пилотов и открывай их профили.</p></div><span class="pill air">PILOT NETWORK</span></div><div class="card" id="xpftFriendsGate"><div class="hint">Сначала войди в аккаунт в разделе Pilot Center.</div></div><div class="card" id="xpftFriendsPanel" style="display:none"><h3>Добавить друга</h3><div class="xpftFriendAdd"><input id="xpftFriendEmail" type="email" placeholder="Email друга"><button id="xpftAddFriendBtn" class="settingAction">＋ Добавить</button></div><div id="xpftFriendsMessage" class="hint" role="status" style="margin-top:8px"></div><h3 style="margin-top:18px">Мои друзья</h3><div id="xpftFriendsList" class="xpftFriendsList"><div class="hint">Загрузка…</div></div></div></div>
+  </section>
   </main>
 </div>
 
