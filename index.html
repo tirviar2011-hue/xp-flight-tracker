@@ -410,6 +410,30 @@ body.light #flightDetailPanel{background:rgba(249,252,255,.97)}
 }
 @media(hover:none){button,.jcard{-webkit-tap-highlight-color:transparent}button{min-height:38px}}
 </style>
+<style>
+.xpftAuthCard,.xpftProfileStats{max-width:680px}
+.xpftAuthCard{padding:22px}
+.xpftAuthCard button{margin-top:8px}
+.xpftAuthDivider{color:var(--muted);font-size:12px;margin:16px 0 4px}
+.xpftField{display:flex;flex-direction:column;gap:6px;margin:12px 0;color:var(--muted);font-size:12px}
+.xpftField input,.xpftFriendAdd input{width:100%;padding:11px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);outline:none}
+.xpftAuthButtons,.xpftFriendAdd{display:flex;gap:8px;flex-wrap:wrap}
+.xpftProfileHead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.xpftProfileHead>div:nth-child(2){flex:1}
+.xpftProfileHead h3{margin:0 0 6px}
+.xpftAvatar{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:rgba(124,92,255,.18);border:1px solid var(--line);color:var(--accent);font-size:22px;overflow:hidden;background-size:cover;background-position:center}
+.xpftProfileStats{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}
+.xpftProfileStats>div,.xpftFriendCard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:140px}
+.xpftProfileStats small{display:block;color:var(--muted);margin-bottom:5px}
+.xpftFriendAdd input{flex:1;min-width:180px}
+.xpftFriendsList{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.xpftFriendCard{display:flex;align-items:center;gap:10px;min-width:0}
+.xpftFriendCard .xpftAvatar{width:42px;height:42px;flex:none}
+.xpftFriendCard .xpftFriendInfo{min-width:0;flex:1}
+.xpftFriendCard .xpftFriendInfo b{display:block;overflow-wrap:anywhere}
+.xpftFriendCard .xpftFriendInfo small{display:block;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.xpftEmpty{color:var(--muted);font-size:12px;padding:8px 0}
+</style>
 </head>
 <body>
 <div id="xpftTouchToast"><strong>✈ TOUCHDOWN</strong><span id="xpftTouchDetails">Landing detected</span></div>
@@ -433,6 +457,8 @@ body.light #flightDetailPanel{background:rgba(249,252,255,.97)}
       <button data-tab="fleet">My Fleet</button>
       <div class="navGroup">Pilot</div>
       <button class="active" data-tab="xp">XP · Карьера</button>
+      <button data-tab="profile">My Profile</button>
+      <button data-tab="friends">Friends</button>
       <div class="navGroup">System</div>
       <button data-tab="settings">Settings</button>
     </nav>
@@ -578,6 +604,32 @@ body.light #flightDetailPanel{background:rgba(249,252,255,.97)}
  <div id="fleetList" class="fleetGrid"></div>
 </section>
 <section class="tab" id="tab-flightboard"><iframe id="flightBoardFrame" title="Табло рейсов" style="width:100%;height:100%;border:0;background:transparent;border-radius:10px"></iframe></section>
+  <section class="tab" id="tab-profile">
+    <div class="pageTop"><div><h2>My Profile</h2><p>Аккаунт пилота XP Flight Tracker</p></div><span class="pill air">PILOT ACCOUNT</span></div>
+    <div class="card xpftAuthCard" id="xpftAuthCard">
+      <h3>Вход / Регистрация</h3>
+      <p class="hint">Войди через Google или зарегистрируйся по электронной почте.</p>
+      <button id="xpftGoogleBtn" class="settingAction">Войти через Google</button>
+      <div class="xpftAuthDivider">или по электронной почте</div>
+      <label class="xpftField">Email<input id="xpftEmail" type="email" autocomplete="email" placeholder="pilot@example.com"></label>
+      <label class="xpftField">Пароль<input id="xpftPassword" type="password" autocomplete="current-password" placeholder="Не менее 6 символов"></label>
+      <div class="xpftAuthButtons"><button id="xpftEmailBtn" class="settingAction">Войти</button><button id="xpftRegisterBtn" class="settingAction">Создать аккаунт</button></div>
+      <div id="xpftAuthMessage" class="hint" role="status" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="xpftProfileCard" style="display:none">
+      <div class="xpftProfileHead"><div id="xpftAvatarPreview" class="xpftAvatar">✈</div><div><h3 id="xpftProfileHeading">Профиль пилота</h3><div id="xpftSignedEmail" class="hint"></div></div><button id="xpftSignOutBtn" class="settingAction">Выйти</button></div>
+      <label class="xpftField">Имя пилота<input id="xpftDisplayName" maxlength="40" placeholder="Например, Captain Alex"></label>
+      <label class="xpftField">Ссылка на аватар (необязательно)<input id="xpftAvatarUrl" type="url" placeholder="https://..."></label>
+      <button id="xpftSaveProfileBtn" class="settingAction">Сохранить профиль</button>
+      <div id="xpftProfileMessage" class="hint" role="status" style="margin-top:10px"></div>
+      <div class="xpftProfileStats"><div><small>Друзья</small><b id="xpftFriendCount">0</b></div><div><small>Статус</small><b>Онлайн аккаунт</b></div></div>
+    </div>
+  </section>
+  <section class="tab" id="tab-friends">
+    <div class="pageTop"><div><h2>Friends</h2><p>Добавляй других пилотов по email и открывай их профили.</p></div><span class="pill air">PILOT NETWORK</span></div>
+    <div class="card" id="xpftFriendsGate"><div class="hint">Сначала войди в аккаунт во вкладке My Profile.</div></div>
+    <div class="card" id="xpftFriendsPanel" style="display:none"><h3>Добавить друга</h3><div class="xpftFriendAdd"><input id="xpftFriendEmail" type="email" placeholder="Email друга"><button id="xpftAddFriendBtn" class="settingAction">＋ Добавить</button></div><div id="xpftFriendsMessage" class="hint" role="status" style="margin-top:8px"></div><h3 style="margin-top:18px">Мои друзья</h3><div id="xpftFriendsList" class="xpftFriendsList"><div class="hint">Загрузка…</div></div></div>
+  </section>
   </main>
 </div>
 
@@ -2315,6 +2367,115 @@ function xpftAutoSelectAircraft(a){
 // ---- settings wiring
 [['setDiscord','xpft_discord_webhook'],['setTgToken','xpft_tg_token'],['setTgChat','xpft_tg_chat']].forEach(([id,k])=>{const el=$(id);if(!el)return;el.value=xpftGet(k);el.addEventListener('change',()=>xpftSet(k,el.value.trim()));});
 [['setAutopost','xpft_autopost'],['setVoice','xpft_voice']].forEach(([id,k])=>{const el=$(id);if(!el)return;el.checked=xpftGet(k)==='1';el.addEventListener('change',()=>xpftSet(k,el.checked?'1':'0'));});
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  const firebaseConfig = {
+    apiKey: "AIzaSyA9VDr7kcstb9fAjBhdqk_NrV_AtwoiumM",
+    authDomain: "xp-flight-tracker.firebaseapp.com",
+    projectId: "xp-flight-tracker",
+    storageBucket: "xp-flight-tracker.firebasestorage.app",
+    messagingSenderId: "499370992339",
+    appId: "1:499370992339:web:9439d083f647293c9c2a26",
+    measurementId: "G-F8KPC81RBJ"
+  };
+  if(!window.firebase){console.error("Firebase SDK not loaded");return;}
+  if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+  const auth=firebase.auth(),db=firebase.firestore();
+  const el=id=>document.getElementById(id);
+  let currentUser=null;
+  const message=(id,text,bad=false)=>{const node=el(id);if(node){node.textContent=text||"";node.style.color=bad?"var(--bad)":"var(--muted)";}};
+  const safe=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function avatar(node,url){if(!node)return;node.style.backgroundImage=url?"url("+JSON.stringify(url)+")":"";node.textContent=url?"":"✈";}
+  async function loadProfile(user){
+    const ref=db.collection("users").doc(user.uid);
+    const snap=await ref.get();
+    const data=snap.exists?snap.data():{};
+    const name=data.displayName||user.displayName||user.email.split("@")[0];
+    el("xpftDisplayName").value=name;
+    el("xpftAvatarUrl").value=data.avatarUrl||user.photoURL||"";
+    el("xpftProfileHeading").textContent=name;
+    el("xpftSignedEmail").textContent=user.email||"";
+    avatar(el("xpftAvatarPreview"),data.avatarUrl||user.photoURL||"");
+    if(!snap.exists)await ref.set({uid:user.uid,email:(user.email||"").toLowerCase(),displayName:name,avatarUrl:user.photoURL||"",createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  }
+  async function loadFriends(){
+    if(!currentUser)return;
+    const snap=await db.collection("users").doc(currentUser.uid).collection("friends").get();
+    el("xpftFriendCount").textContent=snap.size;
+    const root=el("xpftFriendsList");
+    if(!snap.size){root.innerHTML='<div class="xpftEmpty">Пока друзей нет. Добавь пилота по email выше.</div>';return;}
+    root.innerHTML=snap.docs.map(doc=>{
+      const f=doc.data();
+      const img=f.avatarUrl?'<div class="xpftAvatar" style="background-image:url('+safe(f.avatarUrl)+')"></div>':'<div class="xpftAvatar">✈</div>';
+      return '<div class="xpftFriendCard">'+img+'<div class="xpftFriendInfo"><b>'+safe(f.displayName||"Pilot")+'</b><small>'+safe(f.email||"")+'</small></div></div>';
+    }).join("");
+  }
+  function setSignedIn(user){
+    currentUser=user||null;
+    el("xpftAuthCard").style.display=user?"none":"block";
+    el("xpftProfileCard").style.display=user?"block":"none";
+    el("xpftFriendsGate").style.display=user?"none":"block";
+    el("xpftFriendsPanel").style.display=user?"block":"none";
+    if(user){loadProfile(user).then(loadFriends).catch(e=>message("xpftProfileMessage",e.message,true));}
+  }
+  async function emailAction(register){
+    const email=el("xpftEmail").value.trim().toLowerCase(),password=el("xpftPassword").value;
+    if(!email||!password){message("xpftAuthMessage","Введи email и пароль.",true);return;}
+    if(register&&password.length<6){message("xpftAuthMessage","Пароль должен быть не короче 6 символов.",true);return;}
+    message("xpftAuthMessage","Подключаю…");
+    try{if(register)await auth.createUserWithEmailAndPassword(email,password);else await auth.signInWithEmailAndPassword(email,password);message("xpftAuthMessage","Успешно!");}
+    catch(e){message("xpftAuthMessage",e.message,true);}
+  }
+  el("xpftEmailBtn").addEventListener("click",()=>emailAction(false));
+  el("xpftRegisterBtn").addEventListener("click",()=>emailAction(true));
+  el("xpftGoogleBtn").addEventListener("click",async()=>{
+    try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}
+    catch(e){message("xpftAuthMessage",e.message,true);}
+  });
+  el("xpftSignOutBtn").addEventListener("click",()=>auth.signOut());
+  el("xpftSaveProfileBtn").addEventListener("click",async()=>{
+    if(!currentUser)return;
+    const displayName=el("xpftDisplayName").value.trim(),avatarUrl=el("xpftAvatarUrl").value.trim();
+    if(!displayName){message("xpftProfileMessage","Имя пилота не должно быть пустым.",true);return;}
+    if(avatarUrl&&!/^https:\/\//i.test(avatarUrl)){message("xpftProfileMessage","Ссылка на аватар должна начинаться с https://",true);return;}
+    try{
+      await db.collection("users").doc(currentUser.uid).set({uid:currentUser.uid,email:(currentUser.email||"").toLowerCase(),displayName,avatarUrl,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+      await currentUser.updateProfile({displayName,photoURL:avatarUrl||null});
+      el("xpftProfileHeading").textContent=displayName;avatar(el("xpftAvatarPreview"),avatarUrl);
+      message("xpftProfileMessage","Профиль сохранён.");
+    }catch(e){message("xpftProfileMessage",e.message,true);}
+  });
+  el("xpftAddFriendBtn").addEventListener("click",async()=>{
+    if(!currentUser)return;
+    const email=el("xpftFriendEmail").value.trim().toLowerCase();
+    if(!email||!email.includes("@")){message("xpftFriendsMessage","Введи корректный email друга.",true);return;}
+    if(email===(currentUser.email||"").toLowerCase()){message("xpftFriendsMessage","Нельзя добавить самого себя.",true);return;}
+    message("xpftFriendsMessage","Ищу пилота…");
+    try{
+      const found=await db.collection("users").where("email","==",email).limit(1).get();
+      if(found.empty){message("xpftFriendsMessage","Пилот пока не зарегистрирован с этой почтой.",true);return;}
+      const friendDoc=found.docs[0],f=friendDoc.data(),friendUid=friendDoc.id;
+      const own=await db.collection("users").doc(currentUser.uid).get(),mine=own.data()||{};
+      const ownFriend={uid:friendUid,email:f.email||email,displayName:f.displayName||email.split("@")[0],avatarUrl:f.avatarUrl||""};
+      const theirFriend={uid:currentUser.uid,email:(currentUser.email||"").toLowerCase(),displayName:mine.displayName||currentUser.displayName||"Pilot",avatarUrl:mine.avatarUrl||currentUser.photoURL||""};
+      const batch=db.batch();
+      batch.set(db.collection("users").doc(currentUser.uid).collection("friends").doc(friendUid),ownFriend);
+      batch.set(db.collection("users").doc(friendUid).collection("friends").doc(currentUser.uid),theirFriend);
+      await batch.commit();
+      el("xpftFriendEmail").value="";
+      message("xpftFriendsMessage","Добавили в друзья!");
+      await loadFriends();
+    }catch(e){message("xpftFriendsMessage",e.message,true);}
+  });
+  auth.onAuthStateChanged(user=>{
+    setSignedIn(user);
+    if(user){message("xpftAuthMessage","");}
+  });
+})();
 </script>
 </body>
 </html>
