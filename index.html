@@ -202,9 +202,9 @@
   .routeSummary { display:grid; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); gap:8px; margin-top:10px; }
   .routeSummary .tile { padding:10px; }
 
-#tab-flightboard { padding: 10px !important; }
-#tab-flightboard { padding: 10px !important; min-height: calc(100vh - 90px); overflow: visible !important; }
-#tab-flightboard iframe { display:block; width:100%; height:calc(100vh - 110px) !important; min-height:760px !important; border:0; }
+#tab-flightboard { padding:10px !important; }
+#tab-flightboard.active { display:flex !important; flex-direction:column; min-height:0; overflow:hidden !important; }
+#tab-flightboard iframe { display:block; flex:1 1 auto; width:100%; height:100%; min-height:0; border:0; background:transparent; border-radius:10px; }
 
 
   #xpftTouchToast{position:fixed;z-index:9999;top:22px;left:50%;transform:translateX(-50%);display:none;background:#12352b;border:1px solid #3ddc97;border-radius:14px;padding:16px 24px;text-align:center;box-shadow:0 12px 36px #0008;color:#e6fff5}
@@ -493,8 +493,6 @@ button{border-radius:9px}
 /* Remove the four extra flight telemetry readouts from the main map/home HUD. */
 #hudMetrics,#hudLiveMini{display:none!important}
 #hudNowPanel .hudNowRow:has(#nowAlt),#hudNowPanel .hudNowRow:has(#nowGs),#hudNowPanel .hudNowRow:has(#nowVs),#hudNowPanel .hudNowRow:has(#nowFuel){display:none!important}
-/* Give Pilot Center a clearly visible aviation icon in the sidebar. */
-#side nav button[data-tab="profile"]::before{content:"✈";color:#7c5cff;font-size:16px;opacity:1}
 </style>
 <style>
 .xpftAuthCard,.xpftProfileStats{max-width:680px}
@@ -539,7 +537,7 @@ button{border-radius:9px}
       <button data-tab="dashboard" class="active">⌂ Главная</button>
       <button data-tab="map">Map</button>
       <button data-tab="simbrief">SimBrief Plan</button>
-      <button data-tab="flightboard">✈ Табло рейсов</button>
+      <button data-tab="flightboard">Табло рейсов</button>
       <div class="navGroup">Flight</div>
       <button data-tab="live">Сейчас</button>
       <button data-tab="log">Flights</button>
