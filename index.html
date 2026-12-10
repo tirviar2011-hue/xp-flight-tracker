@@ -2618,34 +2618,28 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
 (function(){
  const input=document.getElementById('chartsIcao'),button=document.getElementById('chartsSearchBtn'),out=document.getElementById('chartsResults');
  if(!input||!button||!out)return;
- const pdf='https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-txt.pdf';
- const groups=[
-  {name:'Аэродромная схема',desc:'Aerodrome Chart — ICAO',page:31},
-  {name:'Схема руления',desc:'Aerodrome Ground Movement Chart — ICAO',page:39},
-  {name:'Стоянки и перроны',desc:'Aircraft Parking / Docking Chart — ICAO',page:40},
-  {name:'Районная карта',desc:'Area Chart — ICAO',page:55},
-  {name:'SID',desc:'Standard Departure Chart — Instrument',page:61},
-  {name:'STAR',desc:'Standard Arrival Chart — Instrument',page:90},
-  {name:'Заходы на посадку',desc:'Instrument Approach Chart — ICAO',page:100}
+ const docs=[
+  {name:'Схема руления / стоянки',type:'Ground Movement / Parking Chart',date:'21 MAR 2024',url:'https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-040-040-12.pdf'},
+  {name:'Заход ILS Z RWY 26L',type:'Instrument Approach Chart',date:'10 AUG 2023',url:'https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-098.pdf'},
+  {name:'Заход GLS RWY 26R',type:'Instrument Approach Chart',date:'02 NOV 2023',url:'https://cloud.vatrus.info/files/caiga/ANI_Official/Aip/aipsource1/aip/ad/ad2/usss/1-ad2-rus-usss-158.pdf'}
  ];
  function show(){
   const code=input.value.trim().toUpperCase();
   if(!/^[A-Z]{4}$/.test(code)){out.innerHTML='<div class="chartEmpty">Введи корректный четырёхбуквенный код ICAO, например USSS.</div>';return;}
   input.value=code;
   if(code!=='USSS'){
-   out.innerHTML='<div class="chartsWarning">Для '+code+' пока не подключён проверенный встроенный источник PDF. Не буду подставлять чужие или выдуманные карты. Сейчас подключён реальный комплект AIP для USSS (Кольцово).</div>';
+   out.innerHTML='<div class="chartsWarning">Для '+code+' пока нет проверенных PDF-карт в подключённой библиотеке. Сейчас доступен комплект USSS (Кольцово). Другие аэропорты добавим после проверки их документов.</div>';
    return;
   }
-  out.innerHTML='<div class="chartsMeta"><span class="chartsPill">USSS · Кольцово</span><span class="chartsPill">AIP AD 2 · выпуск 21 MAR 2024</span><span class="chartsPill">Просмотр внутри XP Flight Tracker</span></div>'+
-   '<div class="chartsWarning"><strong>Важное предупреждение:</strong> это доступная копия AIP с датой 21 марта 2024 года, а не подтверждённая текущая редакция. Используй только для ознакомления и симулятора, не для реальной навигации. Для реального полёта необходимы действующий официальный AIP, поправки AIRAC и NOTAM.</div>'+
-   '<div class="chartGroupTitle">Карты аэродрома</div><div class="chartCards">'+groups.map((g,i)=>'<button type="button" class="chartCard chartPick" data-page="'+g.page+'" style="text-align:left;color:inherit;cursor:pointer"><strong>'+g.name+'</strong><small>'+g.desc+'</small><span class="chartsPill">Открыть в просмотрщике</span></button>').join('')+'</div>'+
-   '<div class="chartGroupTitle" id="chartViewerTitle">Документ AIP — USSS</div><div class="chartPdfFrame" style="height:min(72vh,850px);min-height:420px;border:1px solid #2a3d59;border-radius:12px;overflow:hidden;background:#0b1220"><iframe id="chartPdfViewer" title="AIP USSS PDF viewer" src="'+pdf+'#page=24&toolbar=1&navpanes=0&view=FitH" style="width:100%;height:100%;border:0;background:white"></iframe></div>'+
-   '<p class="hint" style="margin-top:10px">PDF отображается прямо здесь. Масштабирование и перелистывание доступны средствами встроенного просмотрщика браузера. Если встроенный просмотр PDF отключён в браузере, область может остаться пустой.</p>';
+  out.innerHTML='<div class="chartsMeta"><span class="chartsPill">USSS · Кольцово</span><span class="chartsPill">3 проверенных PDF-документа</span><span class="chartsPill">Просмотр внутри сайта</span></div>'+
+   '<div class="chartsWarning"><strong>Важно:</strong> даты документов указаны на самих картах. Это архивные публикации, не подтверждённые как действующие на сегодня. Только для ознакомления и авиасимулятора; не использовать для реального полёта.</div>'+
+   '<div class="chartGroupTitle">Доступные карты</div><div class="chartCards">'+docs.map((d,i)=>'<button type="button" class="chartCard chartPick" data-index="'+i+'" style="text-align:left;color:inherit;cursor:pointer"><strong>'+d.name+'</strong><small>'+d.type+' · '+d.date+'</small><span class="chartsPill">Показать карту</span></button>').join('')+'</div>'+
+   '<div class="chartGroupTitle" id="chartViewerTitle">Просмотр карты</div><div style="height:min(76vh,900px);min-height:460px;border:1px solid #2a3d59;border-radius:12px;overflow:hidden;background:#fff"><iframe id="chartPdfViewer" title="Авиационная карта USSS" src="'+docs[0].url+'#toolbar=1&navpanes=0&view=FitH" style="width:100%;height:100%;border:0;background:white"></iframe></div>'+
+   '<p class="hint" style="margin-top:10px">PDF встроен в эту вкладку. Для увеличения используй управление просмотрщика PDF. Документы загружаются с открытого хранилища AIP; переходить на его сайт не нужно.</p>';
   out.querySelectorAll('.chartPick').forEach(b=>b.addEventListener('click',()=>{
-   const page=b.dataset.page,viewer=document.getElementById('chartPdfViewer');
-   viewer.src=pdf+'#page='+page+'&toolbar=1&navpanes=0&view=FitH';
-   document.getElementById('chartViewerTitle').textContent='AIP USSS — '+b.querySelector('strong').textContent;
-   document.getElementById('chartViewerTitle').scrollIntoView({behavior:'smooth',block:'start'});
+   const d=docs[Number(b.dataset.index)],viewer=document.getElementById('chartPdfViewer');
+   viewer.src=d.url+'#toolbar=1&navpanes=0&view=FitH';
+   document.getElementById('chartViewerTitle').textContent=d.name+' · '+d.date;
   }));
  }
  button.addEventListener('click',show);
