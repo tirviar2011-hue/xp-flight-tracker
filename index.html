@@ -476,7 +476,7 @@ button{border-radius:9px}
 #tab-profile .xpftFriendCard:hover{transform:translateY(-2px);border-color:#3d7899}
 @media(max-width:600px){#tab-profile .xpftCenterTabs{width:100%}#tab-profile .xpftCenterTabs button{flex:1;min-width:0;padding:10px 8px}#tab-profile #xpftFriendsGate,#tab-profile #xpftFriendsPanel{padding:16px}}
 
-</style>
+/* Pilot ID and friend request cards */\n#tab-profile #xpftPilotId{background:#0b1728;border:1px solid #2a4a66;border-radius:10px;padding:12px 14px;max-width:360px}\n#tab-profile .xpftRequestsBlock{margin-top:22px;padding-top:18px;border-top:1px solid #263b56}\n#tab-profile .xpftRequestsBlock h3{margin-bottom:12px}\n#tab-profile .xpftAccept{background:rgba(61,220,151,.13);border-color:#28694e;color:#a8f3cf}\n#tab-profile .xpftDecline{background:rgba(255,107,107,.08);border-color:#684044;color:#ffb0b0}\n#tab-profile .xpftFriendCard button{padding:8px 10px;font-size:12px}\n@media(max-width:700px){#tab-profile .xpftFriendCard{flex-wrap:wrap}#tab-profile .xpftFriendCard button{flex:1}}\n</style>
 <style>
 .xpftAuthCard,.xpftProfileStats{max-width:680px}
 .xpftAuthCard{padding:22px}
@@ -693,13 +693,13 @@ button{border-radius:9px}
     </div>
     <div class="card" id="xpftProfileCard" style="display:none">
       <div class="xpftProfileHead"><div id="xpftAvatarPreview" class="xpftAvatar">✈</div><div><h3 id="xpftProfileHeading">Профиль пилота</h3><div id="xpftSignedEmail" class="hint"></div></div><button id="xpftSignOutBtn" class="settingAction">Выйти</button></div>
-      <label class="xpftField">Имя пилота<input id="xpftDisplayName" maxlength="40" placeholder="Например, Captain Alex"></label>
+      <label class="xpftField">Мой Pilot ID<input id="xpftPilotId" readonly value="Загружается…" style="letter-spacing:1.2px;font-weight:800;color:var(--accent)"></label><div class="hint">Поделись этим ID с другими пилотами, чтобы они могли отправить запрос.</div>\n      <label class="xpftField">Имя пилота<input id="xpftDisplayName" maxlength="40" placeholder="Например, Captain Alex"></label>
       <label class="xpftField">Фото пилота<input id="xpftAvatarFile" type="file" accept="image/*" capture="user"></label><div class="hint">Выбери фото из галереи устройства.</div>
       <button id="xpftSaveProfileBtn" class="settingAction">Сохранить профиль</button>
       <div id="xpftProfileMessage" class="hint" role="status" style="margin-top:10px"></div>
       <div class="xpftProfileStats"><div><small>Друзья</small><b id="xpftFriendCount">0</b></div><div><small>Статус</small><b>Онлайн аккаунт</b></div></div>
     </div>
-  <div id="xpftFriendsPane" style="display:none"><div class="pageTop"><div><h2>Друзья</h2><p>Добавляй пилотов и открывай их профили.</p></div><span class="pill air">PILOT NETWORK</span></div><div class="card" id="xpftFriendsGate"><div class="hint">Сначала войди в аккаунт в разделе Pilot Center.</div></div><div class="card" id="xpftFriendsPanel" style="display:none"><h3>Добавить друга</h3><div class="xpftFriendAdd"><input id="xpftFriendEmail" type="email" placeholder="Email друга"><button id="xpftAddFriendBtn" class="settingAction">＋ Добавить</button></div><div id="xpftFriendsMessage" class="hint" role="status" style="margin-top:8px"></div><h3 style="margin-top:18px">Мои друзья</h3><div id="xpftFriendsList" class="xpftFriendsList"><div class="hint">Загрузка…</div></div></div></div>
+  <div id="xpftFriendsPane" style="display:none"><div class="pageTop"><div><h2>Друзья</h2><p>Добавляй пилотов и открывай их профили.</p></div><span class="pill air">PILOT NETWORK</span></div><div class="card" id="xpftFriendsGate"><div class="hint">Сначала войди в аккаунт в разделе Pilot Center.</div></div><div class="card" id="xpftFriendsPanel" style="display:none"><h3>Добавить пилота</h3><div class="xpftFriendAdd"><input id="xpftFriendId" type="text" placeholder="Pilot ID, например XP-A1B2C3D4"><button id="xpftAddFriendBtn" class="settingAction">＋ Отправить запрос</button></div><div class="hint" style="margin-top:6px">Найди пилота по его персональному Pilot ID. Запрос должен быть принят.</div><div id="xpftFriendsMessage" class="hint" role="status" style="margin-top:8px"></div><div class="xpftRequestsBlock"><h3>Входящие запросы</h3><div id="xpftIncomingRequests" class="xpftFriendsList"><div class="xpftEmpty">Загрузка…</div></div></div><div class="xpftRequestsBlock"><h3>Отправленные запросы</h3><div id="xpftSentRequests" class="xpftFriendsList"><div class="xpftEmpty">Загрузка…</div></div></div><h3 style="margin-top:18px">Мои друзья</h3><div id="xpftFriendsList" class="xpftFriendsList"><div class="hint">Загрузка…</div></div></div></div>
   </section>
   </main>
 </div>
@@ -2469,7 +2469,10 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     const ref=db.collection("users").doc(user.uid);
     const snap=await ref.get();
     const data=snap.exists?snap.data():{};
-    const name=data.displayName||user.displayName||user.email.split("@")[0];
+    const name=data.displayName||user.displayName||(user.email||"pilot").split("@")[0];
+    const pilotId=data.pilotId||("XP-"+String(user.uid).replace(/[^a-z0-9]/gi,"").slice(-8).toUpperCase());
+    el("xpftPilotId").value=pilotId;
+    if(!data.pilotId)await ref.set({pilotId:pilotId,email:(user.email||"").toLowerCase(),uid:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
     el("xpftDisplayName").value=name;
     el("xpftAvatarFile").value="";
     el("xpftProfileHeading").textContent=name;
@@ -2495,7 +2498,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     el("xpftAuthCard").style.display=user?"none":"block";
     el("xpftFriendsGate").style.display=user?"none":"block";
     el("xpftFriendsPanel").style.display=user?"block":"none";
-    if(user){loadProfile(user).then(loadFriends).catch(e=>message("xpftProfileMessage",e.message,true));}
+    if(user){loadProfile(user).then(()=>Promise.all([loadFriends(),loadFriendRequests()])).catch(e=>message("xpftProfileMessage",e.message,true));}
   }
   async function emailAction(register){
     const email=el("xpftEmail").value.trim().toLowerCase(),password=el("xpftPassword").value;
@@ -2525,26 +2528,34 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
       message("xpftProfileMessage","Профиль сохранён.");
     }catch(e){message("xpftProfileMessage",e.message,true);}
   });
+  async function loadFriendRequests(){
+    if(!currentUser)return;
+    const uid=currentUser.uid,base=db.collection("users").doc(uid);
+    const [incoming,sent]=await Promise.all([base.collection("friendRequestsIncoming").get(),base.collection("friendRequestsSent").get()]);
+    const inRoot=el("xpftIncomingRequests"),sentRoot=el("xpftSentRequests");
+    inRoot.innerHTML=incoming.empty?'<div class="xpftEmpty">Новых запросов нет.</div>':incoming.docs.map(d=>{const f=d.data();return '<div class="xpftFriendCard"><div class="xpftAvatar">✈</div><div class="xpftFriendInfo"><b>'+safe(f.displayName||"Pilot")+'</b><small>'+safe(f.pilotId||"")+'</small></div><button class="settingAction xpftAccept" data-uid="'+safe(d.id)+'">Принять</button><button class="settingAction xpftDecline" data-uid="'+safe(d.id)+'">Отклонить</button></div>';}).join("");
+    sentRoot.innerHTML=sent.empty?'<div class="xpftEmpty">Отправленных запросов нет.</div>':sent.docs.map(d=>{const f=d.data();return '<div class="xpftFriendCard"><div class="xpftAvatar">✈</div><div class="xpftFriendInfo"><b>'+safe(f.displayName||"Pilot")+'</b><small>'+safe(f.pilotId||"")+' · ожидает ответа</small></div></div>';}).join("");
+    inRoot.querySelectorAll(".xpftAccept").forEach(btn=>btn.onclick=async()=>{try{const friendUid=btn.dataset.uid,reqRef=base.collection("friendRequestsIncoming").doc(friendUid),snap=await reqRef.get();if(!snap.exists)return;const f=snap.data(),mineSnap=await base.get(),mine=mineSnap.data()||{},friendRef=db.collection("users").doc(friendUid),friendSnap=await friendRef.get(),fd=friendSnap.data()||{};const mineFriend={uid:friendUid,email:fd.email||"",displayName:fd.displayName||f.displayName||"Pilot",avatarUrl:fd.avatarUrl||"",pilotId:fd.pilotId||f.pilotId||""};const theirFriend={uid:uid,email:mine.email||currentUser.email||"",displayName:mine.displayName||currentUser.displayName||"Pilot",avatarUrl:mine.avatarUrl||currentUser.photoURL||"",pilotId:mine.pilotId||""};const batch=db.batch();batch.set(base.collection("friends").doc(friendUid),mineFriend);batch.set(friendRef.collection("friends").doc(uid),theirFriend);batch.delete(reqRef);batch.delete(friendRef.collection("friendRequestsSent").doc(uid));await batch.commit();message("xpftFriendsMessage","Запрос принят — вы теперь друзья!");await Promise.all([loadFriends(),loadFriendRequests()]);}catch(e){message("xpftFriendsMessage",e.message,true);}});
+    inRoot.querySelectorAll(".xpftDecline").forEach(btn=>btn.onclick=async()=>{try{const friendUid=btn.dataset.uid,batch=db.batch();batch.delete(base.collection("friendRequestsIncoming").doc(friendUid));batch.delete(db.collection("users").doc(friendUid).collection("friendRequestsSent").doc(uid));await batch.commit();await loadFriendRequests();}catch(e){message("xpftFriendsMessage",e.message,true);}});
+  }
   el("xpftAddFriendBtn").addEventListener("click",async()=>{
     if(!currentUser)return;
-    const email=el("xpftFriendEmail").value.trim().toLowerCase();
-    if(!email||!email.includes("@")){message("xpftFriendsMessage","Введи корректный email друга.",true);return;}
-    if(email===(currentUser.email||"").toLowerCase()){message("xpftFriendsMessage","Нельзя добавить самого себя.",true);return;}
+    const pilotId=el("xpftFriendId").value.trim().toUpperCase();
+    if(!/^XP-[A-Z0-9]{8}$/.test(pilotId)){message("xpftFriendsMessage","Введи корректный Pilot ID вида XP-A1B2C3D4.",true);return;}
+    if(pilotId===el("xpftPilotId").value){message("xpftFriendsMessage","Это твой собственный Pilot ID.",true);return;}
     message("xpftFriendsMessage","Ищу пилота…");
     try{
-      const found=await db.collection("users").where("email","==",email).limit(1).get();
-      if(found.empty){message("xpftFriendsMessage","Пилот пока не зарегистрирован с этой почтой.",true);return;}
+      const found=await db.collection("users").where("pilotId","==",pilotId).limit(1).get();
+      if(found.empty){message("xpftFriendsMessage","Пилот не найден. Проверь ID или попроси его зарегистрироваться.",true);return;}
       const friendDoc=found.docs[0],f=friendDoc.data(),friendUid=friendDoc.id;
-      const own=await db.collection("users").doc(currentUser.uid).get(),mine=own.data()||{};
-      const ownFriend={uid:friendUid,email:f.email||email,displayName:f.displayName||email.split("@")[0],avatarUrl:f.avatarUrl||""};
-      const theirFriend={uid:currentUser.uid,email:(currentUser.email||"").toLowerCase(),displayName:mine.displayName||currentUser.displayName||"Pilot",avatarUrl:mine.avatarUrl||currentUser.photoURL||""};
-      const batch=db.batch();
-      batch.set(db.collection("users").doc(currentUser.uid).collection("friends").doc(friendUid),ownFriend);
-      batch.set(db.collection("users").doc(friendUid).collection("friends").doc(currentUser.uid),theirFriend);
-      await batch.commit();
-      el("xpftFriendEmail").value="";
-      message("xpftFriendsMessage","Добавили в друзья!");
-      await loadFriends();
+      const ownRef=db.collection("users").doc(currentUser.uid),ownSnap=await ownRef.get(),mine=ownSnap.data()||{};
+      if(friendUid===currentUser.uid){message("xpftFriendsMessage","Нельзя отправить запрос самому себе.",true);return;}
+      const already=await ownRef.collection("friends").doc(friendUid).get();if(already.exists){message("xpftFriendsMessage","Вы уже друзья.",true);return;}
+      const req={uid:currentUser.uid,email:(currentUser.email||"").toLowerCase(),displayName:mine.displayName||currentUser.displayName||"Pilot",avatarUrl:mine.avatarUrl||currentUser.photoURL||"",pilotId:mine.pilotId||el("xpftPilotId").value,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+      const targetRef=db.collection("users").doc(friendUid),batch=db.batch();
+      batch.set(targetRef.collection("friendRequestsIncoming").doc(currentUser.uid),req);
+      batch.set(ownRef.collection("friendRequestsSent").doc(friendUid),{uid:friendUid,displayName:f.displayName||"Pilot",pilotId:f.pilotId||pilotId,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+      await batch.commit();el("xpftFriendId").value="";message("xpftFriendsMessage","Запрос отправлен. Ждём подтверждения.");await loadFriendRequests();
     }catch(e){message("xpftFriendsMessage",e.message,true);}
   });
   auth.onAuthStateChanged(user=>{
