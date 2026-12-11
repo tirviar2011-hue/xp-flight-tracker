@@ -963,7 +963,11 @@ applyAppearance();
 
 // Local aircraft hangar. Selected aircraft is assigned to the active flight and displayed on map HUD.
 let localFleet=[]; let selectedFleetId='';
-try{localFleet=JSON.parse(localStorage.getItem('xpft_local_fleet')||'[]');selectedFleetId=localStorage.getItem('xpft_selected_aircraft')||'';}catch(e){localFleet=[];selectedFleetId='';}
+try{localFleet=JSON.parse(localStorage.getItem('xpft_local_fleet')||'[]');selectedFleetId=localStorage.getItem('xpft_selected_aircraft')||'';
+// Remove the two unwanted aircraft entries from My Fleet.
+const xpftRemoveFromFleet=a=>{const type=String(a.type||'').toUpperCase(),airline=String(a.airline||'').toUpperCase(),reg=String(a.registration||'').toUpperCase();return (type.includes('E195')&&airline.includes('WHITE NOT'))||(type.includes('CITATION X')&&reg==='RA-873AK');};
+const xpftFleetBefore=localFleet.length;localFleet=localFleet.filter(a=>!xpftRemoveFromFleet(a));if(localFleet.length!==xpftFleetBefore){if(!localFleet.some(a=>a.id===selectedFleetId))selectedFleetId='';localStorage.setItem('xpft_local_fleet',JSON.stringify(localFleet));localStorage.setItem('xpft_selected_aircraft',selectedFleetId);}
+}catch(e){localFleet=[];selectedFleetId='';}
 // Restore the two aircraft requested for the default hangar when missing; preserve any user-added aircraft.
 try{
   const defaultAircraft=[
