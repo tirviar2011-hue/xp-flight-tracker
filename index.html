@@ -41,7 +41,7 @@
   nav button[data-tab="charts"]::before { content:"▤"; }
   nav button[data-tab="settings"]::before { content:"⚙"; }
   nav button:hover { background:rgba(76,201,240,.06); color:#dce8f8; border-color:rgba(76,201,240,.12); }
-  nav button.active { color:#e8f5ff; background:linear-gradient(90deg,rgba(76,201,240,.14),rgba(76,201,240,.04)); border-color:rgba(76,201,240,.24); box-shadow:inset 2px 0 #4cc9f0; }
+  nav button.active { color:var(--accent); background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 15%,transparent),color-mix(in srgb,var(--accent) 4%,transparent)); border-color:color-mix(in srgb,var(--accent) 28%,transparent); box-shadow:inset 2px 0 var(--accent); }
   .tab { display:none; padding:26px clamp(18px,3vw,42px); overflow-y:auto; flex:1; min-width:0; }
   .tab.active { display:block; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
