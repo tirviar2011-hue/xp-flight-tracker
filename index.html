@@ -961,6 +961,15 @@ applyAppearance();
 // Local aircraft hangar. Selected aircraft is assigned to the active flight and displayed on map HUD.
 let localFleet=[]; let selectedFleetId='';
 try{localFleet=JSON.parse(localStorage.getItem('xpft_local_fleet')||'[]');selectedFleetId=localStorage.getItem('xpft_selected_aircraft')||'';}catch(e){localFleet=[];selectedFleetId='';}
+// Restore the two aircraft requested for the default hangar when missing; preserve any user-added aircraft.
+try{
+  const defaultAircraft=[
+    {id:'xpft-default-embraer',type:'Embraer',registration:'',airline:'',photo:''},
+    {id:'xpft-default-citation-x',type:'Cessna Citation X',registration:'',airline:'',photo:''}
+  ];
+  defaultAircraft.forEach(d=>{if(!localFleet.some(a=>String(a.type||'').toLowerCase().includes(d.type.toLowerCase())||(d.type==='Embraer'&&String(a.type||'').toLowerCase().includes('e-'))))localFleet.push(d);});
+  if(localFleet.length)persistFleet();
+}catch(e){console.warn('Default fleet restore skipped',e);}
 function persistFleet(){try{const serialized=JSON.stringify(localFleet);localStorage.setItem('xpft_local_fleet',serialized);localStorage.setItem('xpft_selected_aircraft',selectedFleetId);return localStorage.getItem('xpft_local_fleet')===serialized;}catch(e){return false;}}
 function fleetAircraft(){return localFleet.find(a=>a.id===selectedFleetId)||null;}
 function fleetLabel(a){return a?[a.type||'Aircraft',a.registration||a.callsign].filter(Boolean).join(' · '):'Авто / самолёт';}
