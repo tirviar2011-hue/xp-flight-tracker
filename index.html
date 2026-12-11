@@ -2869,9 +2869,9 @@ function initTakeoffCalc(){
 }
 function applyTakeoffMetar(raw){
  if(!raw)return false;const t=String(raw).trim().toUpperCase().split(/\s+/),wind=t.find(x=>/^(VRB|\d{3})\d{2,3}(?:G\d{2,3})?(MPS|KT|KMH)$/.test(x)),temp=t.find(x=>/^M?\d{2}\/M?\d{2}$/.test(x)),q=t.find(x=>/^Q\d{4}$/.test(x));
- if(wind){const m=wind.match(/^(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?(MPS|KT|KMH)$/);if(m[1]!=='VRB')el('xpftTakeoffWindDir').value=m[1];const v=Number(m[2]),g=Number(m[3]||0),u=m[4],ms=u==='MPS'?v:u==='KT'?v*.514444:v/3.6,gs=u==='MPS'?g:u==='KT'?g*.514444:g/3.6;el('xpftTakeoffWindSpeed').value=ms.toFixed(1);el('xpftTakeoffGust').value=gs.toFixed(1);}
- if(temp){const v=temp.split('/')[0];el('xpftTakeoffTemp').value=v.charAt(0)==='M'?-Number(v.slice(1)):Number(v);}
- if(q)el('xpftTakeoffQnh').value=Number(q.slice(1));
+ if(wind){const m=wind.match(/^(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?(MPS|KT|KMH)$/);if(m[1]!=='VRB')$('xpftTakeoffWindDir').value=m[1];const v=Number(m[2]),g=Number(m[3]||0),u=m[4],ms=u==='MPS'?v:u==='KT'?v*.514444:v/3.6,gs=u==='MPS'?g:u==='KT'?g*.514444:g/3.6;$('xpftTakeoffWindSpeed').value=ms.toFixed(1);$('xpftTakeoffGust').value=gs.toFixed(1);}
+ if(temp){const v=temp.split('/')[0];$('xpftTakeoffTemp').value=v.charAt(0)==='M'?-Number(v.slice(1)):Number(v);}
+ if(q)$('xpftTakeoffQnh').value=Number(q.slice(1));
  const btn=$('xpftTakeoffUseMetar'),status=$('xpftTakeoffMetarStatus');if(btn)btn.disabled=false;if(status)status.textContent='METAR получен. Нажми кнопку, чтобы перенести ветер, температуру и QNH.';
  return !!(wind||temp||q);
 }
