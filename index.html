@@ -756,8 +756,13 @@ button{border-radius:9px}
   </div>
     </section>
   <section class="tab" id="tab-fleet">
- <div class="pageTop"><div><h2>My Fleet</h2><p>Личный парк самолётов. Добавь модель, регистрацию и фото — выбор будет доступен на карте.</p></div><span class="pill air">LOCAL FLEET</span></div>
- <div class="card"><h3>Добавить самолёт в парк</h3><form id="fleetForm"><input id="fleetName" placeholder="Модель самолёта (например Boeing 737-800)" required><input id="fleetReg" placeholder="Регистрация / Callsign"><input id="fleetAirline" placeholder="Авиакомпания"><input id="fleetPhotoUrl" placeholder="Ссылка на фото (необязательно)"><input id="fleetPhotoFile" type="file" accept="image/*" aria-label="Фото самолёта"><button class="settingAction" type="submit" style="grid-column:1/-1">＋ Сохранить самолёт</button></form><div class="hint" style="margin-top:8px">Можно выбрать фото с Mac или указать URL. Флот хранится локально в браузере.</div></div>
+ <div class="pageTop"><div><h2>My Fleet</h2><p>Личный парк. Добавляй реальный самолёт по регистрации из базы или создай собственный борт с ливреей.</p></div><span class="pill air">MY HANGAR</span></div>
+ <div class="fleetAddModes" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px">
+  <button type="button" class="card fleetMode" id="fleetLookupMode" style="text-align:left;cursor:pointer;border:1px solid var(--line);padding:18px"><strong style="display:block;font-size:16px;margin-bottom:6px">⌕ Добавить по регистрации</strong><span class="hint">Введи регистрационный номер реального самолёта — попробуем найти модель, владельца и сведения из открытой авиационной базы.</span></button>
+  <button type="button" class="card fleetMode" id="fleetCustomMode" style="text-align:left;cursor:pointer;border:1px solid var(--line);padding:18px"><strong style="display:block;font-size:16px;margin-bottom:6px">＋ Добавить кастомный самолёт</strong><span class="hint">Для выдуманного борта, собственной регистрации и персональной ливреи. Фото можно загрузить с Mac.</span></button>
+ </div>
+ <div class="card" id="fleetLookupPanel" style="display:none;margin-bottom:14px"><h3>Поиск самолёта в базе</h3><form id="fleetLookupForm" style="display:flex;gap:9px;flex-wrap:wrap;margin-top:12px"><input id="fleetLookupReg" placeholder="Регистрация (например RA-12345)" required style="flex:1;min-width:220px"><button class="settingAction" type="submit">Найти самолёт</button></form><div id="fleetLookupResult" class="hint" style="margin-top:10px"></div><div class="hint" style="margin-top:8px">Источник зависит от доступности внешнего API. Если запись не найдена или база не отвечает, можно создать самолёт вручную.</div></div>
+ <div class="card" id="fleetCustomPanel" style="display:none;margin-bottom:14px"><h3>Новый кастомный самолёт</h3><form id="fleetForm"><input id="fleetName" placeholder="Модель / название (например Citation X Black)" required><input id="fleetReg" placeholder="Регистрация / Callsign"><input id="fleetAirline" placeholder="Владелец / авиакомпания"><input id="fleetPhotoUrl" placeholder="Ссылка на фото (необязательно)"><input id="fleetPhotoFile" type="file" accept="image/*" aria-label="Фото самолёта"><button class="settingAction" type="submit" style="grid-column:1/-1">＋ Сохранить кастомный самолёт</button></form><div class="hint" style="margin-top:8px">Фото и данные хранятся локально в этом браузере.</div></div>
  <div id="fleetList" class="fleetGrid"></div>
 </section>
 <section class="tab" id="tab-flightboard"><iframe id="flightBoardFrame" title="Табло рейсов" style="width:100%;height:100%;border:0;background:transparent;border-radius:10px"></iframe></section>
@@ -2005,6 +2010,30 @@ flightBoardFrame.addEventListener("load",()=>{try{flightBoardFrame.contentWindow
 
 
 // My Fleet: local persistent aircraft CRUD, photo support, selection and live-panel tabs.
+// My Fleet: two clear add paths (database lookup vs. custom aircraft).
+(function initFleetAddModes(){
+ const lookupBtn=$('fleetLookupMode'),customBtn=$('fleetCustomMode'),lookupPanel=$('fleetLookupPanel'),customPanel=$('fleetCustomPanel');
+ if(!lookupBtn||!customBtn||!lookupPanel||!customPanel)return;
+ lookupBtn.onclick=()=>{lookupPanel.style.display=lookupPanel.style.display==='none'?'block':'none';customPanel.style.display='none';};
+ customBtn.onclick=()=>{customPanel.style.display=customPanel.style.display==='none'?'block':'none';lookupPanel.style.display='none';};
+ const form=$('fleetLookupForm'),regInput=$('fleetLookupReg'),result=$('fleetLookupResult');
+ form?.addEventListener('submit',async e=>{
+  e.preventDefault();const reg=regInput.value.trim().toUpperCase();if(!reg)return;
+  result.textContent='Ищу борт по регистрации…';
+  try{
+   const response=await fetch('https://api.adsbdb.com/v0/aircraft/'+encodeURIComponent(reg),{headers:{'Accept':'application/json'}});
+   if(!response.ok)throw new Error(response.status===404?'В базе не найден самолёт с такой регистрацией.':'Внешняя база временно недоступна ('+response.status+').');
+   const payload=await response.json(),info=payload&&payload.response&&payload.response.aircraft;
+   if(!info||!info.type)throw new Error('База вернула неполные сведения о самолёте.');
+   const aircraft={id:'fleet_db_'+Date.now().toString(36),type:info.type,registration:info.reg||reg,airline:info.ownOp||info.operator||'',photo:info.photo||''};
+   if(localFleet.some(a=>String(a.registration||'').toUpperCase()===aircraft.registration.toUpperCase()))throw new Error('Самолёт с такой регистрацией уже есть в My Fleet.');
+   localFleet.push(aircraft);selectedFleetId=aircraft.id;
+   if(!persistFleet()){localFleet.pop();throw new Error('Не удалось сохранить самолёт: память браузера заполнена.');}
+   refreshFleetSelect();refreshAircraftHud(lastState);renderFleetCards();
+   result.textContent='Добавлен из базы: '+fleetLabel(aircraft)+(aircraft.airline?' · '+aircraft.airline:'')+'.';
+  }catch(err){result.textContent=err.message||'Ошибка поиска. Можно добавить самолёт как кастомный.';}
+ });
+})();
 function safeFleetImg(src){if(!src)return '';try{const u=new URL(src,location.href);if(['http:','https:','data:'].includes(u.protocol))return src;}catch(e){}return '';}
 function renderFleetCards(){const list=$('fleetList');if(!list)return;list.innerHTML=localFleet.length?localFleet.map(a=>`<div class="fleetCard"><img src="${safeFleetImg(a.photo)||'https://images.unsplash.com/photo-1436491865332-7a61a1098b6c?auto=format&fit=crop&w=900&q=80'}" alt="${(a.type||'Aircraft').replace(/[<>&]/g,'')}"><div class="fleetInfo"><h3>${fleetLabel(a)}</h3><div class="hint">${[a.airline,a.registration].filter(Boolean).join(' · ')||'Aircraft in local fleet'}</div><div class="fleetActions"><button class="settingAction" data-selectfleet="${a.id}">${a.id===selectedFleetId?'Selected':'Select'}</button><button class="settingAction" data-editfleet="${a.id}">Edit</button><button class="settingAction" data-photofleet="${a.id}">Change photo</button><button class="settingAction" data-deletefleet="${a.id}">Delete</button></div></div></div>`).join(''):'<div class="fleetEmpty">Парк пока пуст. Добавь самолёт выше. Он появится здесь и в выборе на карте.</div>';list.querySelectorAll('[data-selectfleet]').forEach(b=>b.onclick=()=>{selectedFleetId=b.dataset.selectfleet;persistFleet();refreshFleetSelect();refreshAircraftHud(lastState);renderFleetCards();});list.querySelectorAll('[data-editfleet]').forEach(b=>b.onclick=()=>{const a=localFleet.find(x=>x.id===b.dataset.editfleet);if(!a)return;const type=prompt('Название / модель самолёта:',a.type||'');if(type===null)return;const registration=prompt('Регистрация:',a.registration||'');if(registration===null)return;const airline=prompt('Владелец / авиакомпания:',a.airline||'');if(airline===null)return;const before={...a};a.type=type.trim()||before.type;a.registration=registration.trim();a.airline=airline.trim();if(!persistFleet()){Object.assign(a,before);alert('Не удалось сохранить изменения: хранилище браузера переполнено.');return;}refreshFleetSelect();refreshAircraftHud(lastState);renderFleetCards();});list.querySelectorAll('[data-photofleet]').forEach(b=>b.onclick=()=>{const a=localFleet.find(x=>x.id===b.dataset.photofleet);if(!a)return;const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.onchange=async()=>{const file=picker.files&&picker.files[0];if(!file)return;try{const photo=await xpftCompressFleetPhoto(file);const old=a.photo;a.photo=photo;if(!persistFleet()){a.photo=old;throw new Error('Хранилище браузера переполнено.');}refreshAircraftHud(lastState);renderFleetCards();}catch(err){alert('Не удалось сохранить фото: '+err.message);}};picker.click();});list.querySelectorAll('[data-deletefleet]').forEach(b=>b.onclick=()=>{if(!confirm('Удалить самолёт из My Fleet?'))return;localFleet=localFleet.filter(a=>a.id!==b.dataset.deletefleet);if(selectedFleetId===b.dataset.deletefleet)selectedFleetId='';persistFleet();refreshFleetSelect();refreshAircraftHud(lastState);renderFleetCards();});}
 async function xpftCompressFleetPhoto(file){
