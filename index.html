@@ -2947,5 +2947,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:1100px){.xpftDashMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){#tab-profile .xpftPilotIdRow{align-items:stretch;flex-direction:column}#tab-profile .xpftPilotIdRow .xpftField{width:100%}}
 @media(max-width:480px){.xpftDashMetrics{grid-template-columns:1fr 1fr}.xpftDashMetric{padding:12px}}
+
+/* Briefing navigation icon + keep explanatory performance cautions out of calculator output */
+#side nav button[data-tab="weather"]::before{content:"☁";color:var(--accent)}
+#xpftTakeoffDisclosure .xpftTakeoffNotes{display:none!important}
+#xpftTakeoffDisclosure .xpftTakeoffEnvironment{margin-bottom:8px}
 </style></body>
 </html>
