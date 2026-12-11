@@ -2025,7 +2025,7 @@ flightBoardFrame.addEventListener("load",()=>{try{flightBoardFrame.contentWindow
    if(!response.ok)throw new Error(response.status===404?'В базе не найден самолёт с такой регистрацией.':'Внешняя база временно недоступна ('+response.status+').');
    const payload=await response.json(),info=payload&&payload.response&&payload.response.aircraft;
    if(!info||!info.type)throw new Error('База вернула неполные сведения о самолёте.');
-   const aircraft={id:'fleet_db_'+Date.now().toString(36),type:info.type,registration:info.reg||reg,airline:info.ownOp||info.operator||'',photo:info.photo||''};
+   const aircraft={id:'fleet_db_'+Date.now().toString(36),type:[info.manufacturer,info.type].filter(Boolean).join(' ')||info.icao_type||'Aircraft',registration:info.registration||reg,airline:info.registered_owner||'',photo:info.url_photo_thumbnail||info.url_photo||''};
    if(localFleet.some(a=>String(a.registration||'').toUpperCase()===aircraft.registration.toUpperCase()))throw new Error('Самолёт с такой регистрацией уже есть в My Fleet.');
    localFleet.push(aircraft);selectedFleetId=aircraft.id;
    if(!persistFleet()){localFleet.pop();throw new Error('Не удалось сохранить самолёт: память браузера заполнена.');}
