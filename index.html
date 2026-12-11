@@ -2763,5 +2763,28 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
 })();
 </script>
 
+
+<!-- XPFT enhancement pack: hangar flight stats + career snapshot + replay shortcut -->
+<style>
+#xpftEnhancementHub{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0 0 14px}
+#xpftEnhancementHub .tile{min-height:84px}
+#xpftFleetStats{margin:0 0 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+#xpftFleetStats .tile{padding:12px}
+.xpftEnhancementAction{display:inline-flex;align-items:center;gap:6px;margin:4px 6px 4px 0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer}
+.xpftEnhancementAction:hover{border-color:var(--accent);color:var(--accent)}
+</style>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ function flights(){try{return JSON.parse(localStorage.getItem('xpft_local_flights')||'[]')}catch(e){return []}}
+ function duration(list){return list.reduce((n,f)=>n+(Number(f.airborne_s)||0),0)}
+ function statTile(label,value,unit){return '<div class="tile"><div class="l">'+label+'</div><div class="v">'+value+(unit?'<span class="u">'+unit+'</span>':'')+'</div></div>'}
+ function addHub(){const root=$('tab-dashboard');if(!root||$('xpftEnhancementHub'))return;const node=document.createElement('div');node.id='xpftEnhancementHub';node.innerHTML=statTile('Локальных рейсов',flights().length,'')+statTile('Общий налёт',Math.floor(duration(flights())/3600)+' ч',Math.round(duration(flights())%3600/60)+' мин')+statTile('Посадки',flights().reduce((n,f)=>n+(Array.isArray(f.landings)?f.landings.length:0),0),'')+statTile('Дистанция',Math.round(flights().reduce((n,f)=>n+(Number(f.dist_nm)||0),0)).toLocaleString('ru-RU'),' NM');const target=root.querySelector('.xd-head');if(target)target.insertAdjacentElement('afterend',node);}
+ function addFleetStats(){const tab=$('tab-fleet'),list=$('fleetList');if(!tab||!list||$('xpftFleetStats'))return;const node=document.createElement('div');node.id='xpftFleetStats';const fs=flights(), fleet=(()=>{try{return JSON.parse(localStorage.getItem('xpft_local_fleet')||'[]')}catch(e){return []}})();node.innerHTML=fleet.map(a=>{const related=fs.filter(f=>{const x=f.aircraft||{};return (a.registration&&String(x.registration||x.tail||'').toUpperCase()===String(a.registration).toUpperCase())||(a.type&&String(x.type||x.icao||'').toLowerCase().includes(String(a.type).toLowerCase()))});const sec=duration(related);return '<div class="tile"><div class="l">'+String(a.type||'Aircraft').replace(/[<>&]/g,'')+' · '+String(a.registration||'без регистрации').replace(/[<>&]/g,'')+'</div><div class="v">'+related.length+'<span class="u">рейсов</span></div><div class="hint">Налёт: '+Math.floor(sec/3600)+' ч '+Math.round(sec%3600/60)+' мин · Посадки: '+related.reduce((n,f)=>n+(Array.isArray(f.landings)?f.landings.length:0),0)+'</div></div>'}).join('');list.insertAdjacentElement('beforebegin',node);}
+ function actions(){const log=$('tab-log');if(!log||$('xpftLogActions'))return;const node=document.createElement('div');node.id='xpftLogActions';node.className='card';node.innerHTML='<h3>Быстрые инструменты журнала</h3><button class="xpftEnhancementAction" id="xpftReplayLatest">▶ Повтор последнего маршрута на карте</button><button class="xpftEnhancementAction" id="xpftCareerJump">✦ Карьера и достижения</button><button class="xpftEnhancementAction" id="xpftFleetJump">✈ Мой авиапарк</button><p class="hint" id="xpftReplayNote">Повтор откроет карту и нарисует маршрут последнего локально сохранённого рейса.</p>';const top=log.querySelector('.stats');if(top)top.insertAdjacentElement('beforebegin',node);$('xpftReplayLatest').onclick=()=>{const f=flights()[0];if(!f||!Array.isArray(f.track)||f.track.length<2){$('xpftReplayNote').textContent='Для повторения пока нет сохранённого трека.';return;}document.querySelector('nav button[data-tab="map"]')?.click();if(window.L&&window.map){const pts=f.track.map(p=>[Number(p[0]),Number(p[1])]).filter(v=>Number.isFinite(v));if(pts.length>1){if(window.__xpftReplayLayer)window.__xpftReplayLayer.clearLayers();else window.__xpftReplayLayer=L.layerGroup().addTo(map);L.polyline(pts,{color:'var(--accent)',weight:4,dashArray:'6 4'}).addTo(window.__xpftReplayLayer);map.fitBounds(L.latLngBounds(pts),{padding:[45,45]});$('xpftReplayNote').textContent='Маршрут рейса '+(f.dep?.icao||f.dep||'—')+' → '+(f.arr?.icao||f.arr||'—')+' отображён на карте.';}}};$('xpftCareerJump').onclick=()=>document.querySelector('nav button[data-tab="xp"]')?.click();$('xpftFleetJump').onclick=()=>document.querySelector('nav button[data-tab="fleet"]')?.click();}
+ function init(){addHub();addFleetStats();actions();}
+ init();document.querySelectorAll('nav button[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='fleet')addFleetStats();if(b.dataset.tab==='log')actions();}));
+})();
+</script>
 </body>
 </html>
