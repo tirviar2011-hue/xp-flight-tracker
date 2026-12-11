@@ -603,6 +603,7 @@ button{border-radius:9px}
       <button data-tab="simbrief">SimBrief Plan</button>
       <button data-tab="flightboard">Табло рейсов</button>
       <button data-tab="charts">Charts</button>
+      <button data-tab="weather">Weather Center</button>
       <div class="navGroup">Flight</div>
       <button data-tab="live">Сейчас</button>
       <button data-tab="log">Flights</button>
@@ -703,7 +704,11 @@ button{border-radius:9px}
         </div>
       </div>
     </section>
-    <section class="tab" id="tab-simbrief">
+    <section class="tab" id="tab-weather">
+<div class="pageTop"><div><h2>Weather Center</h2><p>METAR / TAF · aviation weather by ICAO</p></div><span class="pill air">LIVE WEATHER</span></div>
+<div class="card weatherCard"><div class="weatherSearch"><input id="xpftWeatherIcao" maxlength="4" value="USSS" placeholder="ICAO airport, e.g. UUEE"><button id="xpftWeatherFetch" class="settingAction">Get weather</button></div><div id="xpftWeatherOutput" class="weatherOutput"><div class="hint">Enter an ICAO airport code to load METAR and TAF from Aviation Weather Center.</div></div></div>
+<div class="card"><h3>Источник данных</h3><p class="hint">NOAA Aviation Weather Center API. Weather is provided for flight simulation and situational awareness; it is not a substitute for official briefing products.</p><a href="https://aviationweather.gov/data/" target="_blank" rel="noopener">Open Aviation Weather Center ↗</a></div></section>
+<section class="tab" id="tab-simbrief">
       <div class="pageTop"><div><h2>SimBrief Flight Plan</h2><p>Import your OFP and display the route on the live map.</p></div><span class="pill air">ROUTE IMPORT</span></div>
       <div class="card" style="margin-top:0">
         <h3>Import flight plan</h3>
@@ -767,22 +772,7 @@ button{border-radius:9px}
 </section>
 <section class="tab" id="tab-flightboard"><iframe id="flightBoardFrame" title="Табло рейсов" style="width:100%;height:100%;border:0;background:transparent;border-radius:10px"></iframe></section>
   
-<section class="tab" id="tab-charts">
- <div class="pageTop"><div><h2>Авиационные карты</h2><p>Поиск опубликованных карт по ICAO аэропорта</p></div><span class="pill air">WORLDWIDE CHARTS</span></div>
- <div class="chartsSearch"><input id="chartsIcao" maxlength="4" value="USSS" placeholder="ICAO: USSS, KJFK, EGLL, LFPG..." aria-label="Код ICAO аэропорта"><button type="button" id="chartsSearchBtn">Найти</button></div>
- <div id="chartsResults" aria-live="polite">
-  <div class="chartsMeta"><span class="chartsPill">ICAO: USSS</span><span class="chartsPill">Кольцово · Россия</span><span class="chartsPill">Международный поиск</span></div>
-  <div class="chartsWarning">Введи ICAO любого аэропорта. Система проверит доступные источники. Показываются только документы, которые удалось найти; наличие и актуальность сверяй с действующим AIP и NOTAM.</div>
-  <div class="chartGroupTitle">Типы карт</div><div class="chartCards">
-   <div class="chartCard"><strong>Airport / Aerodrome</strong><small>Аэродромная схема, ВПП и основные данные.</small></div>
-   <div class="chartCard"><strong>Ground / Taxi</strong><small>Руление, перроны и стоянки.</small></div>
-   <div class="chartCard"><strong>SID / STAR</strong><small>Схемы вылета и прибытия по приборам.</small></div>
-   <div class="chartCard"><strong>Approach</strong><small>ILS, RNAV и другие схемы захода.</small></div>
-  </div>
-  <div class="chartEmpty" style="margin-top:12px">Выбери аэропорт и нажми «Найти», чтобы проверить наличие опубликованных документов.</div>
- </div>
-</section>
-<section class="tab" id="tab-profile">
+<section class="tab" id="tab-charts"><div class="pageTop"><div><h2>Charts · Worldwide source hub</h2><p>Switching away from dead CAIGA/VATRUS PDF paths. Source directories and providers.</p></div><span class="pill air">CHART SOURCES</span></div><div class="card chartsHub"><div class="chartsSearch"><input id="xpftChartsICAO" maxlength="4" value="USSS" placeholder="ICAO code"><button id="xpftChartsLaunch" class="settingAction">Open airport sources ↗</button></div><div class="chartProviderGrid"><a class="chartProvider" href="https://www.aero-atlas.net/" target="_blank" rel="noopener"><b>AeroAtlas</b><span>Worldwide airport chart directory · source/cycle indications · official AIP links</span><em>Open AeroAtlas ↗</em></a><a class="chartProvider" id="xpftSkyVectorLink" href="https://skyvector.com/airport/USSS" target="_blank" rel="noopener"><b>SkyVector</b><span>Airport lookup and aviation charts / airport information</span><em>Open airport ↗</em></a><a class="chartProvider" href="https://www.chartfox.org/" target="_blank" rel="noopener"><b>ChartFox</b><span>Community chart library (some content may require account)</span><em>Open ChartFox ↗</em></a><a class="chartProvider" href="https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp" target="_blank" rel="noopener"><b>FAA Terminal Procedures</b><span>Official US procedures and charts, by airport</span><em>Open FAA ↗</em></a></div><div class="chartsWarning">Старые ссылки VATRUS/CAIGA удалены из встроенного просмотра, поскольку исходные PDF-пути отвечали 404. Сторонние каталоги могут иметь собственные ограничения и покрытие; доступность для USSS/UUEE проверяй на странице источника. Используй только для симулятора.</div></div></section><section class="tab" id="tab-profile">
     <div class="pageTop"><div><h2>Pilot Center</h2><p>Профиль, друзья и сообщество пилотов в одном месте</p></div><span class="pill air">PILOT CENTER</span></div><div class="xpftCenterTabs"><button type="button" class="settingAction active" data-center-pane="profile">Мой профиль</button><button type="button" class="settingAction" data-center-pane="friends">Друзья</button></div>
     <div class="card xpftAuthCard" id="xpftAuthCard">
       <h3>Вход / Регистрация</h3>
@@ -803,7 +793,7 @@ button{border-radius:9px}
       <div class="xpftProfileStats"><div><small>Друзья</small><b id="xpftFriendCount">0</b></div><div><small>Статус</small><b>Онлайн аккаунт</b></div></div>
     </div>
   <div id="xpftFriendsPane" style="display:none"><div class="pageTop"><div><h2>Друзья</h2><p>Добавляй пилотов и открывай их профили.</p></div><span class="pill air">PILOT NETWORK</span></div><div class="card" id="xpftFriendsGate"><div class="hint">Сначала войди в аккаунт в разделе Pilot Center.</div></div><div class="card" id="xpftFriendsPanel" style="display:none"><h3>Добавить пилота</h3><div class="xpftFriendAdd"><input id="xpftFriendId" type="text" placeholder="Pilot ID, например XP-A1B2C3D4"><button id="xpftAddFriendBtn" class="settingAction">＋ Отправить запрос</button></div><div class="hint" style="margin-top:6px">Найди пилота по его персональному Pilot ID. Запрос должен быть принят.</div><div id="xpftFriendsMessage" class="hint" role="status" style="margin-top:8px"></div><div class="xpftRequestsBlock"><h3>Входящие запросы</h3><div id="xpftIncomingRequests" class="xpftFriendsList"><div class="xpftEmpty">Загрузка…</div></div></div><div class="xpftRequestsBlock"><h3>Отправленные запросы</h3><div id="xpftSentRequests" class="xpftFriendsList"><div class="xpftEmpty">Загрузка…</div></div></div><h3 style="margin-top:18px">Мои друзья</h3><div id="xpftFriendsList" class="xpftFriendsList"><div class="hint">Загрузка…</div></div></div></div>
-  </section>
+  <div class="card xpftPilotIdentity" id="xpftPilotIdentity"><div class="pageTop"><div><h2>Pilot Profile</h2><p>Personal pilot card saved in this browser.</p></div><span class="pill air">PILOT IDENTITY</span></div><div class="pilotIdentityGrid"><div class="pilotAvatar" id="xpftPilotAvatar">✈</div><div class="pilotIdentityFields"><label>Display name<input id="xpftPilotName" placeholder="Pilot name"></label><label>Callsign<input id="xpftPilotCallsign" placeholder="e.g. XPFT001"></label><label>Virtual airline<input id="xpftPilotVA" placeholder="e.g. Virtual Airline"></label><label>Avatar image URL<input id="xpftPilotAvatarUrl" placeholder="https://…"></label><button class="settingAction" id="xpftPilotSave">Save pilot profile</button><span class="hint" id="xpftPilotSavedHint">Data remains in local browser storage.</span></div></div><div class="pilotProfileStats" id="xpftPilotStats"></div></div></section>
   </main>
 </div>
 
@@ -2777,7 +2767,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
 <script>
 (function(){
  const $=id=>document.getElementById(id);
- function flights(){try{return JSON.parse(localStorage.getItem('xpft_local_flights')||'[]')}catch(e){return []}}
+ function flights(){try{return JSON.parse(localStorage.getItem('xpft_local_flights_v1')||localStorage.getItem('xpft_local_flights')||'[]')}catch(e){return []}}
  function duration(list){return list.reduce((n,f)=>n+(Number(f.airborne_s)||0),0)}
  function statTile(label,value,unit){return '<div class="tile"><div class="l">'+label+'</div><div class="v">'+value+(unit?'<span class="u">'+unit+'</span>':'')+'</div></div>'}
  function addHub(){const root=$('tab-dashboard');if(!root||$('xpftEnhancementHub'))return;const node=document.createElement('div');node.id='xpftEnhancementHub';node.innerHTML=statTile('Локальных рейсов',flights().length,'')+statTile('Общий налёт',Math.floor(duration(flights())/3600)+' ч',Math.round(duration(flights())%3600/60)+' мин')+statTile('Посадки',flights().reduce((n,f)=>n+(Array.isArray(f.landings)?f.landings.length:0),0),'')+statTile('Дистанция',Math.round(flights().reduce((n,f)=>n+(Number(f.dist_nm)||0),0)).toLocaleString('ru-RU'),' NM');const target=root.querySelector('.xd-head');if(target)target.insertAdjacentElement('afterend',node);}
@@ -2785,6 +2775,39 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
  function actions(){const log=$('tab-log');if(!log||$('xpftLogActions'))return;const node=document.createElement('div');node.id='xpftLogActions';node.className='card';node.innerHTML='<h3>Быстрые инструменты журнала</h3><button class="xpftEnhancementAction" id="xpftReplayLatest">▶ Повтор последнего маршрута на карте</button><button class="xpftEnhancementAction" id="xpftCareerJump">✦ Карьера и достижения</button><button class="xpftEnhancementAction" id="xpftFleetJump">✈ Мой авиапарк</button><p class="hint" id="xpftReplayNote">Повтор откроет карту и нарисует маршрут последнего локально сохранённого рейса.</p>';const top=log.querySelector('.stats');if(top)top.insertAdjacentElement('beforebegin',node);$('xpftReplayLatest').onclick=()=>{const f=flights()[0];if(!f||!Array.isArray(f.track)||f.track.length<2){$('xpftReplayNote').textContent='Для повторения пока нет сохранённого трека.';return;}document.querySelector('nav button[data-tab="map"]')?.click();if(window.L&&window.__xpftMap){const pts=f.track.map(p=>[Number(p[0]),Number(p[1])]).filter(v=>v.every(Number.isFinite));if(pts.length>1){if(window.__xpftReplayLayer)window.__xpftReplayLayer.clearLayers();else window.__xpftReplayLayer=L.layerGroup().addTo(window.__xpftMap);L.polyline(pts,{color:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#4cc9f0',weight:4,dashArray:'6 4'}).addTo(window.__xpftReplayLayer);window.__xpftMap.fitBounds(L.latLngBounds(pts),{padding:[45,45]});$('xpftReplayNote').textContent='Маршрут рейса '+(f.dep?.icao||f.dep||'—')+' → '+(f.arr?.icao||f.arr||'—')+' отображён на карте.';}}};$('xpftCareerJump').onclick=()=>document.querySelector('nav button[data-tab="xp"]')?.click();$('xpftFleetJump').onclick=()=>document.querySelector('nav button[data-tab="fleet"]')?.click();}
  function init(){addHub();addFleetStats();actions();}
  init();document.querySelectorAll('nav button[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='fleet')addFleetStats();if(b.dataset.tab==='log')actions();}));
+})();
+</script>
+<!-- XPFT comprehensive feature pass -->
+<style>
+:root{--accent:#7c5cff}
+#side nav button.active{background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 23%,transparent),color-mix(in srgb,var(--accent) 4%,transparent));box-shadow:inset 3px 0 var(--accent);border-color:color-mix(in srgb,var(--accent) 32%,transparent)}
+#contentArea>.tab:not(#tab-flightboard){padding:clamp(18px,2.8vw,36px)!important}
+#contentArea .card,#contentArea .tile{border-radius:15px;transition:border-color .18s,transform .18s}
+#contentArea .card:hover{border-color:color-mix(in srgb,var(--accent) 25%,var(--line))}
+.pageTop h2{letter-spacing:-.8px;font-weight:760}
+.weatherSearch,.chartsSearch{display:flex;gap:10px;flex-wrap:wrap}
+.weatherSearch input,.chartsSearch input{flex:1;min-width:190px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
+.weatherOutput{margin-top:16px}.weatherBlock{border:1px solid var(--line);background:var(--bg);padding:14px;border-radius:12px;margin-top:10px;overflow-wrap:anywhere}.weatherBlock h3{margin:0 0 8px;color:var(--accent)}.weatherRaw{font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap}
+.careerGrid,.pilotProfileStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.careerProgress{height:8px;background:var(--line);border-radius:10px;overflow:hidden}.careerProgress div{height:100%;width:0;background:var(--accent);transition:width .3s}.careerAchievements{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.careerBadge{padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:12px}.careerBadge.unlocked{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--bg))}
+.pilotIdentityGrid{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px}.pilotAvatar{width:110px;height:110px;border-radius:18px;background:color-mix(in srgb,var(--accent) 16%,var(--card));border:1px solid var(--line);display:grid;place-items:center;font-size:42px;background-size:cover;background-position:center}.pilotIdentityFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.pilotIdentityFields label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px}.pilotIdentityFields input{padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text)}.pilotProfileStats .tile{padding:12px}
+.chartProviderGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:18px}.chartProvider{display:flex;flex-direction:column;gap:9px;text-decoration:none;color:var(--text);padding:17px;border:1px solid var(--line);border-radius:13px;background:var(--card);min-height:145px}.chartProvider b{font-size:16px}.chartProvider span{font-size:12px;line-height:1.6;color:var(--muted);flex:1}.chartProvider em{font-size:12px;color:var(--accent);font-style:normal;font-weight:700}
+@media(max-width:600px){.pilotIdentityGrid{grid-template-columns:1fr}.pilotAvatar{width:88px;height:88px}}
+</style>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const FLIGHT_KEY='xpft_local_flights_v1';
+function safeJSON(key,def){try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(def))}catch(e){return def}}
+function flights(){let a=safeJSON(FLIGHT_KEY,null);if(!Array.isArray(a))a=safeJSON('xpft_local_flights',[]);return Array.isArray(a)?a:[]}
+function seconds(f){return Number(f.airborne_s)||Number(f.duration_s)||Number(f.flight_seconds)||0}
+function landingCount(f){return Array.isArray(f.landings)?f.landings.length:(Number(f.landing_count)||0)}
+function initWeather(){const btn=$('xpftWeatherFetch'),input=$('xpftWeatherIcao'),out=$('xpftWeatherOutput');if(!btn||btn.dataset.ready)return;btn.dataset.ready='1';async function get(){const code=input.value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(code)){out.textContent='Введите корректный ICAO-код из 4 букв.';return;}input.value=code;out.innerHTML='<div class="hint">Запрашиваю METAR / TAF…</div>';try{const urls=[['METAR','https://aviationweather.gov/api/data/metar?ids='+code+'&format=decoded&taf=false'],['TAF','https://aviationweather.gov/api/data/taf?ids='+code+'&format=decoded']];const results=await Promise.all(urls.map(async ([label,url])=>{const res=await fetch(url,{headers:{Accept:'text/plain'}});if(!res.ok)throw Error(label+' API HTTP '+res.status);return [label,await res.text()]}));out.innerHTML=results.map(([label,text])=>'<div class="weatherBlock"><h3>'+label+' · '+code+'</h3><div class="weatherRaw">'+(text.trim()?text.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])):'No report returned for this airport.')+'</div></div>').join('');}catch(e){out.innerHTML='<div class="weatherBlock"><h3>Weather unavailable</h3><div class="hint">API request/CORS issue or no report. Open Aviation Weather Center directly: <a target="_blank" rel="noopener" href="https://aviationweather.gov/">aviationweather.gov</a><br>'+String(e.message||e)+'</div></div>';}}btn.addEventListener('click',get);input.addEventListener('keydown',e=>{if(e.key==='Enter')get()});}
+function initCharts(){const inp=$('xpftChartsICAO'),btn=$('xpftChartsLaunch'),sky=$('xpftSkyVectorLink');if(!inp||!btn)return;function update(){const code=inp.value.trim().toUpperCase();if(/^[A-Z]{4}$/.test(code))sky.href='https://skyvector.com/airport/'+code;}inp.addEventListener('input',update);btn.addEventListener('click',()=>{const code=inp.value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(code)){inp.focus();return;}update();window.open('https://www.aero-atlas.net/','_blank','noopener');window.open('https://skyvector.com/airport/'+code,'_blank','noopener');});update();}
+function initCareer(){const fs=flights();const total=fs.reduce((s,f)=>s+seconds(f),0),landings=fs.reduce((s,f)=>s+landingCount(f),0),xp=Math.floor(total/60)+fs.length*100+landings*50;const hours=total/3600;const ranks=[['Cadet',0],['Student Pilot',5],['Private Pilot',25],['Commercial Pilot',100],['First Officer',250],['Captain',500],['Senior Captain',1000],['Legend',2500]];let rank=ranks[0],next=ranks[1];for(let i=0;i<ranks.length;i++){if(hours>=ranks[i][1]){rank=ranks[i];next=ranks[i+1]||null;}}const el=$('xpftCareerRank');if(!el)return;el.textContent=rank[0];$('xpftCareerPoints').textContent=xp.toLocaleString();$('xpftCareerHours').textContent=hours.toFixed(1)+' h';$('xpftCareerFlights').textContent=fs.length+' / '+landings;const prog=next?Math.max(0,Math.min(100,(hours-rank[1])/(next[1]-rank[1])*100)):100;$('xpftCareerProgressBar').style.width=prog+'%';const achievements=[['First flight',fs.length>=1],['10 flights',fs.length>=10],['50 flight hours',hours>=50],['100 flight hours',hours>=100],['First landing',landings>=1],['25 landings',landings>=25],['Long-haul · 6h flight',fs.some(f=>seconds(f)>=21600)],['Fleet owner',safeJSON('xpft_local_fleet',[]).length>=3]];$('xpftCareerAchievements').innerHTML=achievements.map(([n,ok])=>'<span class="careerBadge '+(ok?'unlocked':'')+'">'+(ok?'✦ ':'○ ')+n+'</span>').join('');}
+function initPilot(){const key='xpft_pilot_profile_v1',p=safeJSON(key,{});const name=$('xpftPilotName'),callsign=$('xpftPilotCallsign'),va=$('xpftPilotVA'),url=$('xpftPilotAvatarUrl');if(!name)return;name.value=p.name||'';callsign.value=p.callsign||'';va.value=p.va||'';url.value=p.avatar||'';function paint(){const av=$('xpftPilotAvatar');if(url.value.trim()){av.style.backgroundImage='url("'+url.value.trim().replace(/["\\]/g,'')+'")';av.textContent='';}else{av.style.backgroundImage='';av.textContent='✈';}}paint();$('xpftPilotSave').onclick=()=>{const data={name:name.value.trim(),callsign:callsign.value.trim(),va:va.value.trim(),avatar:url.value.trim()};localStorage.setItem(key,JSON.stringify(data));paint();$('xpftPilotSavedHint').textContent='Saved locally ✓';};const fs=flights(),hrs=fs.reduce((s,f)=>s+seconds(f),0)/3600;$('xpftPilotStats').innerHTML='<div class="tile"><div class="l">Total flights</div><div class="v">'+fs.length+'</div></div><div class="tile"><div class="l">Flight hours</div><div class="v">'+hrs.toFixed(1)+' h</div></div><div class="tile"><div class="l">Landings</div><div class="v">'+fs.reduce((s,f)=>s+landingCount(f),0)+'</div></div>'; }
+function init(){initWeather();initCharts();initCareer();initPilot();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+document.querySelectorAll('nav button[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='weather')initWeather();if(b.dataset.tab==='xp')initCareer();if(b.dataset.tab==='profile')initPilot();}));
 })();
 </script>
 </body>
