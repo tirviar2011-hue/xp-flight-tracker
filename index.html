@@ -621,6 +621,7 @@ button{border-radius:9px}
       <button data-tab="profile">Pilot Center</button>
       <div class="navGroup">System</div>
       <button data-tab="settings">Settings</button>
+      <button data-tab="navdata">Navdata</button>
     </nav>
 
     <section class="tab" id="tab-live">
@@ -710,6 +711,24 @@ button{border-radius:9px}
         <div class="card settingsCard"><h3>Data & privacy</h3><p class="hint">Preferences are saved locally in this browser. No account or sign-in is required.</p>
           <div class="settingRow"><div><b>Reset preferences</b><div class="hint">Restore dark theme, blue accent and imperial units</div></div><button id="resetPrefs" class="settingAction">Reset</button></div>
         </div>
+      </div>
+    </section>
+    <section class="tab" id="tab-navdata">
+      <div class="pageTop"><div><h2>Navdata Center</h2><p>Управление навигационной базой AIRAC для X-Plane 12 · Apple Silicon</p></div><span class="pill air">NAVDATA</span></div>
+      <div class="grid">
+        <div class="tile"><div class="l">AIRAC cycle</div><div class="v" id="xpftAiracCycle">—<span class="u">не считан</span></div></div>
+        <div class="tile"><div class="l">Статус установки</div><div class="v" id="xpftAiracStatus">Local helper required</div></div>
+      </div>
+      <div class="card">
+        <h3>Обновление AIRAC</h3>
+        <p class="hint">Здесь появится проверка доступного цикла, загрузка легально полученного пакета, резервное копирование текущей базы и установка в X-Plane 12/Custom Data. Для изменения файлов симулятора нужен локальный помощник на Mac — браузерная страница не имеет прямого доступа к папке X-Plane.</p>
+        <div class="settingRow"><div><b>Текущая база</b><div class="hint">Путь: X-Plane 12/Custom Data</div></div><span class="pill gnd">Ожидает локальный компонент</span></div>
+        <div class="settingRow"><div><b>Автоматическая проверка</b><div class="hint">Проверять наличие нового AIRAC цикла</div></div><span class="pill gnd">В разработке</span></div>
+      </div>
+      <div class="card">
+        <h3>XP Flight Tracker Plugin · macOS ARM64</h3>
+        <p class="hint">Плагин для X-Plane 12 на Mac M2 будет передавать телеметрию симулятора в Flight Tracker. Следующий этап — сборка бинарного плагина и локального канала связи.</p>
+        <div class="settingRow"><div><b>Подключение к симулятору</b><div class="hint">Plugin status</div></div><span class="pill gnd">Не подключён</span></div>
       </div>
     </section>
     <section class="tab" id="tab-weather">
