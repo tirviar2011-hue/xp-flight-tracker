@@ -675,7 +675,7 @@ button{border-radius:9px}
         <div class="historyLegend" id="historyMapLegend"></div>
       </div>
       <div class="stats" id="stats"></div>
-      <div class="actions" style="margin:0 0 12px;gap:16px;align-items:center"><a href="/api/flights.csv">Экспорт журнала в CSV</a><button id="exportJson">⬇ Резервная копия (JSON)</button><button id="importJson">⬆ Импорт копии</button><button id="restoreOld">♻ Восстановить из старой версии</button><button id="xpftLiveConnect" type="button" onclick="xpftStartLiveRelay()" style="margin-left:8px;padding:7px 11px;border-radius:8px;border:0;background:#7657f6;color:white;font-weight:700;cursor:pointer">Подключить X-Plane</button><span id="xpftLiveStatus" class="hint" style="font-size:12px;margin-left:8px">Для HTTPS-сайта требуется окно связи с локальным плагином.</span><span class="diskSyncStatus" style="font-size:12px"></span><input type="file" id="importJsonFile" accept="application/json,.json" style="display:none"></div>
+      <div class="actions" style="margin:0 0 12px;gap:16px;align-items:center"><a href="/api/flights.csv">Экспорт журнала в CSV</a><button id="exportJson">⬇ Резервная копия (JSON)</button><button id="importJson">⬆ Импорт копии</button><button id="restoreOld">♻ Восстановить из старой версии</button><button id="xpftSyncBtn" type="button">🔄 Синхронизировать с плагином</button><span class="diskSyncStatus" style="font-size:12px"></span><input type="file" id="importJsonFile" accept="application/json,.json" style="display:none"></div>
       <div id="detail"></div>
       <div id="recordsRoot"></div>
       <div id="flights"></div>
@@ -1444,15 +1444,9 @@ async function xpftBridgeFetch(path,ms){
   finally{clearTimeout(tm);}
 }
 async function getPluginData(){
+  if(Date.now()<window.__plugFailUntil) throw new Error('bridge backoff');
   let t;
-  if(location.protocol==='https:' && location.hostname==='tirviar2011-hue.github.io'){
-    const relay=window.__xpftLiveRelay;
-    if(!relay || !relay.data || Date.now()-relay.at>2500) throw new Error('Нажмите «Подключить X-Plane» и оставьте окно связи открытым');
-    t=relay.data;
-  }else{
-    if(Date.now()<window.__plugFailUntil) throw new Error('bridge backoff');
-    try{t=await xpftBridgeFetch('/telemetry');}catch(e){window.__plugOk=false;window.__plugFailUntil=Date.now()+3000;throw e;}
-  }
+  try{t=await xpftBridgeFetch('/telemetry');}catch(e){window.__plugOk=false;window.__plugFailUntil=Date.now()+3000;throw e;}
   if(!t||!t.ready||!Number.isFinite(Number(t.lat))) throw new Error('bridge not ready');
   window.__plugOk=true;
   const a=t.aircraft||{};window.__liveAcft={icao:a.icao||'',tail:a.tail||'',name:a.name||''};try{xpftAutoSelectAircraft(a);}catch(e){}const hdg=((Number(t.heading_deg)||0)%360+360)%360;
@@ -1463,25 +1457,6 @@ async function getPluginData(){
     phase:t.on_ground?'GROUND':'AIR',on_ground:!!t.on_ground,aircraft:{icao:a.icao||'',tail:a.tail||'',name:a.name||''},
     nearest:null,airports_loaded:false,flight:directFlight,last_landing:directLastLanding,plan:null,xpft_bridge:true};
 }
-window.__xpftLiveRelay={data:null,at:0};
-window.__xpftRelayWindow=null;
-function xpftStartLiveRelay(){
-  const url=XPFT_BRIDGE+'/?xpftRelay=1&o='+encodeURIComponent(location.origin);
-  const w=window.open(url,'xpftlive','width=380,height=240');
-  if(!w){alert('Разрешите всплывающие окна для XP Flight Tracker.');return;}
-  window.__xpftRelayWindow=w;
-  const el=document.getElementById('xpftLiveStatus');if(el)el.textContent='Окно связи открыто — оставьте его открытым во время полёта.';
-}
-window.addEventListener('message',e=>{
-  if(e.origin!==XPFT_BRIDGE || (window.__xpftRelayWindow && e.source!==window.__xpftRelayWindow))return;
-  const d=e.data;
-  if(d&&d.xpft==='telemetry'){
-    window.__xpftLiveRelay={data:d.telemetry,at:Date.now()};
-    window.__plugOk=!!(d.telemetry&&d.telemetry.ready);window.__plugFailUntil=0;
-    const el=document.getElementById('xpftLiveStatus');
-    if(el)el.textContent=d.telemetry&&d.telemetry.ready?'X-Plane подключён · живая телеметрия поступает':'XPFT Bridge найден · ожидается запуск X-Plane';
-  }
-});
 async function poll() {
   // Prefer desktop/server API when available, then X-Plane native Web API, then legacy bridge.
   try {
@@ -2618,6 +2593,66 @@ function xpftAutoSelectAircraft(a){
   if(!m&&n(a.name).length>=4)m=localFleet.find(f=>n(f.type).length>=4&&(n(a.name).includes(n(f.type))||n(f.type).includes(n(a.name))));
   if(m&&m.id!==selectedFleetId){selectedFleetId=m.id;persistFleet();try{refreshFleetSelect();renderFleetCards();}catch(e){}xpftToast('Выбран самолёт из парка: '+fleetLabel(m));}
 }
+
+/* ===== v23: flights recorded by the plugin itself ===== */
+function xpftFleetMatch(a){
+  a=a||{};const n=x=>String(x||'').toLowerCase().replace(/[^a-z0-9а-я]/g,'');
+  let m=null;
+  if(n(a.tail))m=localFleet.find(f=>n(f.registration)&&n(f.registration)===n(a.tail));
+  if(!m&&n(a.name).length>=4)m=localFleet.find(f=>n(f.type).length>=4&&(n(a.name).includes(n(f.type))||n(f.type).includes(n(a.name))));
+  if(m)return {...m};
+  return (a.name||a.icao||a.tail)?{name:a.name||a.icao,type:a.name||a.icao,registration:a.tail||'',icao:a.icao||''}:null;
+}
+function xpftImportPluginFlights(list){
+  if(!Array.isArray(list)||!list.length)return 0;
+  let del=[];try{del=JSON.parse(xpftGet('xpft_deleted_ids')||'[]');}catch(e){}
+  const have=xpftLocalFlights();let added=0,maxStart=Number(xpftGet('xpft_plugin_after'))||0;
+  for(const p of list){
+    try{
+      if(!p||!p.id||!Array.isArray(p.track)||p.track.length<2)continue;
+      maxStart=Math.max(maxStart,Number(p.start)||0);
+      if(del.includes(p.id)||have.some(x=>x.id===p.id))continue;
+      const s0=Number(p.start)||0,e0=s0+(Number(p.airborne_s)||0)+120;
+      if(have.some(x=>x.start&&x.start<=e0&&(x.start+(Number(x.airborne_s)||0)+120)>=s0))continue;
+      const lands=(p.landings||[]).map(pl=>{
+        const l={t:Number(pl.time)||s0,lat:Number(pl.lat),lon:Number(pl.lon),vs:Number(pl.vs_fpm),g:Number(pl.peak_g),gs:Number(pl.speed_kt)||0,
+          pitch:Number(pl.pitch)||0,roll:Number(pl.roll)||0,airport:xpftNearestApt(pl.lat,pl.lon,12),bounces:Number(pl.bounces)||0,
+          trace:Array.isArray(pl.trace)?pl.trace:[],score:null,direct:true,vsSource:'xpft-bridge-plugin',gSource:'xpft-bridge-plugin'};
+        if(Array.isArray(pl.gates)&&pl.gates.length)l.gates=pl.gates;
+        if(Number.isFinite(Number(pl.wind_kt)))l.wind={kt:Number(pl.wind_kt),dir:Number(pl.wind_dir)||0,head:Number(pl.headwind_kt)||0,cross:Number(pl.crosswind_kt)||0};
+        l.score=xpftLandingScore(l).score;return l;});
+      const f={id:p.id,start:s0,airborne_s:Number(p.airborne_s)||0,dist_nm:Number(p.dist_nm)||0,max_alt:Number(p.max_alt)||0,max_gs:Number(p.max_gs)||0,
+        fuel_used:Number(p.fuel_used)||0,aircraft:xpftFleetMatch(p.aircraft),landings:lands,track:p.track,takeoff:p.takeoff||null,midair_start:!!p.midair_start};
+      xpftFinalizeLocal(f,(Number(p.end)||s0+f.airborne_s)*1000,null);
+      have.push({id:p.id,start:s0,airborne_s:f.airborne_s});added++;
+    }catch(e){console.warn('plugin flight import',e);}
+  }
+  if(maxStart)xpftSet('xpft_plugin_after',String(maxStart));
+  if(added){try{xpftToast('Из плагина добавлено рейсов: '+added);}catch(e){}try{loadFlights();}catch(e){}}
+  return added;
+}
+async function xpftPullPluginFlights(){
+  if(window.__plugPulling)return;window.__plugPulling=true;
+  const c=new AbortController();const tm=setTimeout(()=>c.abort(),6000);
+  try{
+    const r=await fetch(XPFT_BRIDGE+'/flights?after='+encodeURIComponent(xpftGet('xpft_plugin_after')||'0'),{cache:'no-store',signal:c.signal});
+    if(!r.ok)return;const j=await r.json();window.__plugFlightsOk=true;
+    xpftImportPluginFlights(j.flights||[]);
+  }catch(e){}finally{clearTimeout(tm);window.__plugPulling=false;}
+}
+function xpftSyncPopup(){
+  if(location.origin==='null'||location.protocol==='file:'){xpftPullPluginFlights();return;}
+  const w=window.open(XPFT_BRIDGE+'/sync?o='+encodeURIComponent(location.origin)+'&after='+encodeURIComponent(xpftGet('xpft_plugin_after')||'0'),'xpftsync','width=380,height=240');
+  if(!w)xpftToast('Браузер заблокировал окно — разрешите всплывающие окна для этого сайта');
+}
+window.addEventListener('message',e=>{
+  if(e.origin!==XPFT_BRIDGE)return;const d=e.data;
+  if(d&&d.xpft==='flights'){const n=xpftImportPluginFlights(d.flights||[]);if(!n)try{xpftToast('Новых рейсов в плагине нет');}catch(x){}}
+});
+(function(){
+  const b=document.getElementById('xpftSyncBtn');if(b)b.onclick=xpftSyncPopup;
+  if(location.protocol!=='https:'){setTimeout(xpftPullPluginFlights,2500);setInterval(xpftPullPluginFlights,45000);}
+})();
 
 // ---- settings wiring
 [['setDiscord','xpft_discord_webhook'],['setTgToken','xpft_tg_token'],['setTgChat','xpft_tg_chat']].forEach(([id,k])=>{const el=$(id);if(!el)return;el.value=xpftGet(k);el.addEventListener('change',()=>xpftSet(k,el.value.trim()));});
