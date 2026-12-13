@@ -675,7 +675,7 @@ button{border-radius:9px}
         <div class="historyLegend" id="historyMapLegend"></div>
       </div>
       <div class="stats" id="stats"></div>
-      <div class="actions" style="margin:0 0 12px;gap:16px;align-items:center"><a href="/api/flights.csv">Экспорт журнала в CSV</a><button id="exportJson">⬇ Резервная копия (JSON)</button><button id="importJson">⬆ Импорт копии</button><button id="restoreOld">♻ Восстановить из старой версии</button><span class="diskSyncStatus" style="font-size:12px"></span><input type="file" id="importJsonFile" accept="application/json,.json" style="display:none"></div>
+      <div class="actions" style="margin:0 0 12px;gap:16px;align-items:center"><a href="/api/flights.csv">Экспорт журнала в CSV</a><button id="exportJson">⬇ Резервная копия (JSON)</button><button id="importJson">⬆ Импорт копии</button><button id="restoreOld">♻ Восстановить из старой версии</button><button id="xpftLiveConnect" type="button" onclick="xpftStartLiveRelay()" style="margin-left:8px;padding:7px 11px;border-radius:8px;border:0;background:#7657f6;color:white;font-weight:700;cursor:pointer">Подключить X-Plane</button><span id="xpftLiveStatus" class="hint" style="font-size:12px;margin-left:8px">Для HTTPS-сайта требуется окно связи с локальным плагином.</span><span class="diskSyncStatus" style="font-size:12px"></span><input type="file" id="importJsonFile" accept="application/json,.json" style="display:none"></div>
       <div id="detail"></div>
       <div id="recordsRoot"></div>
       <div id="flights"></div>
@@ -1444,9 +1444,15 @@ async function xpftBridgeFetch(path,ms){
   finally{clearTimeout(tm);}
 }
 async function getPluginData(){
-  if(Date.now()<window.__plugFailUntil) throw new Error('bridge backoff');
   let t;
-  try{t=await xpftBridgeFetch('/telemetry');}catch(e){window.__plugOk=false;window.__plugFailUntil=Date.now()+3000;throw e;}
+  if(location.protocol==='https:' && location.hostname==='tirviar2011-hue.github.io'){
+    const relay=window.__xpftLiveRelay;
+    if(!relay || !relay.data || Date.now()-relay.at>2500) throw new Error('Нажмите «Подключить X-Plane» и оставьте окно связи открытым');
+    t=relay.data;
+  }else{
+    if(Date.now()<window.__plugFailUntil) throw new Error('bridge backoff');
+    try{t=await xpftBridgeFetch('/telemetry');}catch(e){window.__plugOk=false;window.__plugFailUntil=Date.now()+3000;throw e;}
+  }
   if(!t||!t.ready||!Number.isFinite(Number(t.lat))) throw new Error('bridge not ready');
   window.__plugOk=true;
   const a=t.aircraft||{};window.__liveAcft={icao:a.icao||'',tail:a.tail||'',name:a.name||''};try{xpftAutoSelectAircraft(a);}catch(e){}const hdg=((Number(t.heading_deg)||0)%360+360)%360;
@@ -1457,6 +1463,25 @@ async function getPluginData(){
     phase:t.on_ground?'GROUND':'AIR',on_ground:!!t.on_ground,aircraft:{icao:a.icao||'',tail:a.tail||'',name:a.name||''},
     nearest:null,airports_loaded:false,flight:directFlight,last_landing:directLastLanding,plan:null,xpft_bridge:true};
 }
+window.__xpftLiveRelay={data:null,at:0};
+window.__xpftRelayWindow=null;
+function xpftStartLiveRelay(){
+  const url=XPFT_BRIDGE+'/?xpftRelay=1&o='+encodeURIComponent(location.origin);
+  const w=window.open(url,'xpftlive','width=380,height=240');
+  if(!w){alert('Разрешите всплывающие окна для XP Flight Tracker.');return;}
+  window.__xpftRelayWindow=w;
+  const el=document.getElementById('xpftLiveStatus');if(el)el.textContent='Окно связи открыто — оставьте его открытым во время полёта.';
+}
+window.addEventListener('message',e=>{
+  if(e.origin!==XPFT_BRIDGE || (window.__xpftRelayWindow && e.source!==window.__xpftRelayWindow))return;
+  const d=e.data;
+  if(d&&d.xpft==='telemetry'){
+    window.__xpftLiveRelay={data:d.telemetry,at:Date.now()};
+    window.__plugOk=!!(d.telemetry&&d.telemetry.ready);window.__plugFailUntil=0;
+    const el=document.getElementById('xpftLiveStatus');
+    if(el)el.textContent=d.telemetry&&d.telemetry.ready?'X-Plane подключён · живая телеметрия поступает':'XPFT Bridge найден · ожидается запуск X-Plane';
+  }
+});
 async function poll() {
   // Prefer desktop/server API when available, then X-Plane native Web API, then legacy bridge.
   try {
