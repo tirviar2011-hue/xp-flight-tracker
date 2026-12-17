@@ -2677,7 +2677,7 @@ function renderCareer(list){
   drawAchievements();
   root.querySelectorAll('.xpRow').forEach(r=>r.onclick=()=>showFlight(r.dataset.fid));
 }
-async async function refreshCareer(){
+async function refreshCareer(){
   const root=$('careerRoot');
   try{
     if(root)root.innerHTML='<div class="hint">Загружаю карьеру…</div>';
