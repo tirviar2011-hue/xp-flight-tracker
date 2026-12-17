@@ -769,21 +769,34 @@ button{border-radius:9px}
       </div>
     </section>
     <section class="tab" id="tab-navdata">
-      <div class="pageTop"><div><h2>Navdata Center</h2><p>Управление навигационной базой AIRAC для X-Plane 12 · Apple Silicon</p></div><span class="pill air">NAVDATA</span></div>
+      <div class="pageTop"><div><h2>Navdata Center</h2><p>Выбери папку X-Plane 12 на Mac, проверь установленный AIRAC и установи свой пакет навигационных данных.</p></div><span class="pill air">NAVDATA</span></div>
       <div class="grid">
-        <div class="tile"><div class="l">AIRAC cycle</div><div class="v" id="xpftAiracCycle">—<span class="u">не считан</span></div></div>
-        <div class="tile"><div class="l">Статус установки</div><div class="v" id="xpftAiracStatus">Local helper required</div></div>
+        <div class="tile"><div class="l">Установленный AIRAC</div><div class="v" id="xpftAiracCycle">—<span class="u">не считан</span></div></div>
+        <div class="tile"><div class="l">Состояние базы</div><div class="v" id="xpftAiracStatus">Папка не выбрана</div></div>
       </div>
-      <div class="card">
-        <h3>Обновление AIRAC</h3>
-        <p class="hint">Здесь появится проверка доступного цикла, загрузка легально полученного пакета, резервное копирование текущей базы и установка в X-Plane 12/Custom Data. Для изменения файлов симулятора нужен локальный помощник на Mac — браузерная страница не имеет прямого доступа к папке X-Plane.</p>
-        <div class="settingRow"><div><b>Текущая база</b><div class="hint">Путь: X-Plane 12/Custom Data</div></div><span class="pill gnd">Ожидает локальный компонент</span></div>
-        <div class="settingRow"><div><b>Автоматическая проверка</b><div class="hint">Проверять наличие нового AIRAC цикла</div></div><span class="pill gnd">В разработке</span></div>
+      <div class="card xpftNavdataCard">
+        <h3>1 · Папка X-Plane на Mac</h3>
+        <p class="hint">Укажи корневую папку симулятора — например X-Plane 12 в Steam или отдельную установку. Мы проверим Custom Data/earth_nav.dat и покажем цикл AIRAC. Доступ выдаётся только выбранной папке.</p>
+        <div class="settingRow"><div><b id="xpftXplanePathLabel">Папка X-Plane не выбрана</b><div class="hint" id="xpftXplanePathHint">Выбери папку, внутри которой находятся X-Plane.app и Custom Data.</div></div><button class="settingAction" id="xpftChooseXplane">Выбрать папку X-Plane</button></div>
+        <div class="xpftNavdataResult hint" id="xpftNavdataScan">Ожидается выбор папки симулятора.</div>
       </div>
-      <div class="card">
-        <h3>XP Flight Tracker Plugin · macOS ARM64</h3>
-        <p class="hint">XPFT Bridge для macOS передаёт телеметрию X-Plane 12 в Flight Tracker через локальный API. Для работы требуется установленный и запущенный плагин на этом компьютере.</p>
-        <div class="settingRow"><div><b>Подключение к симулятору</b><div class="hint">Plugin status</div></div><span class="pill gnd">Не подключён</span></div>
+      <div class="card xpftNavdataCard">
+        <h3>2 · Установка нового AIRAC</h3>
+        <p class="hint">Сначала скачай обновление AIRAC у своего поставщика (например, Navigraph), распакуй пакет и выбери папку с файлами навигационной базы. Страница перенесёт файлы в Custom Data, а заменяемые файлы предварительно сохранит в резервную копию. Сам пакет данных не предоставляется сайтом.</p>
+        <div class="settingRow"><div><b>Пакет AIRAC</b><div class="hint" id="xpftAiracPackageHint">Папка обновления ещё не выбрана.</div></div><button class="settingAction" id="xpftChooseAirac">Выбрать пакет AIRAC</button></div>
+        <div class="settingRow"><div><b>Установка</b><div class="hint">Копирование в X-Plane 12/Custom Data</div></div><button class="settingAction" id="xpftInstallAirac" disabled>Установить AIRAC</button></div>
+        <div class="xpftNavdataResult hint" id="xpftAiracInstallResult">Выбери папку X-Plane и распакованный пакет обновления.</div>
+        <p class="hint">Важно: используй пакет именно для X-Plane 12 и своего поставщика данных. Не выбирай папку всего диска или случайную папку — только распакованный каталог обновления.</p>
+      </div>
+      <div class="card xpftNavdataCard">
+        <h3>3 · Резервные копии</h3>
+        <p class="hint">Перед заменой существующих файлов они будут скопированы в Custom Data/.xpft-backup/ с сохранением структуры. Не удаляй резервную копию, пока не проверишь работу навигации в симуляторе.</p>
+        <div class="settingRow"><div><b>Поставщик AIRAC</b><div class="hint">Пакет обновления загружается отдельно из твоей учётной записи.</div></div><a class="settingAction" href="https://navigraph.com/" target="_blank" rel="noopener">Navigraph ↗</a></div>
+      </div>
+      <div class="card xpftNavdataCard">
+        <h3>XP Flight Tracker Bridge</h3>
+        <p class="hint">Это отдельный компонент для передачи телеметрии из X-Plane в трекер. Обновление AIRAC не устанавливает и не исправляет Bridge.</p>
+        <div class="settingRow"><div><b>Локальный API</b><div class="hint">http://127.0.0.1:49092/</div></div><button class="settingAction" id="xpftBridgeTest">Проверить соединение</button></div>
       </div>
     </section>
     <section class="tab" id="tab-weather">
@@ -1038,19 +1051,11 @@ applyAppearance();
 // Local aircraft hangar. Selected aircraft is assigned to the active flight and displayed on map HUD.
 let localFleet=[]; let selectedFleetId='';
 try{localFleet=JSON.parse(localStorage.getItem('xpft_local_fleet')||'[]');selectedFleetId=localStorage.getItem('xpft_selected_aircraft')||'';
-// Remove the two unwanted aircraft entries from My Fleet.
-const xpftRemoveFromFleet=a=>{const type=String(a.type||'').toUpperCase(),airline=String(a.airline||'').toUpperCase(),reg=String(a.registration||'').toUpperCase();return (type.includes('E195')&&airline.includes('WHITE NOT'))||(type.includes('CITATION X')&&reg==='RA-873AK');};
+// Remove the two unwanted sample aircraft from My Fleet (keep unrelated/user-added aircraft).
+const xpftRemoveFromFleet=a=>{const type=String(a.type||'').toUpperCase(),airline=String(a.airline||'').toUpperCase(),reg=String(a.registration||'').toUpperCase();return (type.includes('E195')&&(airline.includes('WHITE NOT')||String(a.id||'').includes('default-embraer')))||(type.includes('CITATION X')&&(!reg||reg==='RA-873AK'||String(a.id||'').includes('default-citation-x')));};
 const xpftFleetBefore=localFleet.length;localFleet=localFleet.filter(a=>!xpftRemoveFromFleet(a));if(localFleet.length!==xpftFleetBefore){if(!localFleet.some(a=>a.id===selectedFleetId))selectedFleetId='';localStorage.setItem('xpft_local_fleet',JSON.stringify(localFleet));localStorage.setItem('xpft_selected_aircraft',selectedFleetId);}
 }catch(e){localFleet=[];selectedFleetId='';}
-// Restore the two aircraft requested for the default hangar when missing; preserve any user-added aircraft.
-try{
-  const defaultAircraft=[
-    {id:'xpft-default-embraer',type:'Embraer',registration:'',airline:'',photo:''},
-    {id:'xpft-default-citation-x',type:'Cessna Citation X',registration:'',airline:'',photo:''}
-  ];
-  defaultAircraft.forEach(d=>{if(!localFleet.some(a=>String(a.type||'').toLowerCase().includes(d.type.toLowerCase())||(d.type==='Embraer'&&String(a.type||'').toLowerCase().includes('e-'))))localFleet.push(d);});
-  if(localFleet.length)persistFleet();
-}catch(e){console.warn('Default fleet restore skipped',e);}
+// No demo aircraft are inserted automatically; My Fleet contains only user-managed entries.
 function persistFleet(){try{const serialized=JSON.stringify(localFleet);localStorage.setItem('xpft_local_fleet',serialized);localStorage.setItem('xpft_selected_aircraft',selectedFleetId);return localStorage.getItem('xpft_local_fleet')===serialized;}catch(e){return false;}}
 function fleetAircraft(){return localFleet.find(a=>a.id===selectedFleetId)||null;}
 function fleetLabel(a){return a?[a.type||'Aircraft',a.registration||a.callsign].filter(Boolean).join(' · '):'Авто / самолёт';}
@@ -3121,6 +3126,100 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    out.className='xpftBridgeResult fail';out.textContent='✕ '+msg;badge.className='pill fail';badge.textContent='НЕТ СВЯЗИ';
   }finally{clearTimeout(timer);b.disabled=false;b.textContent='Проверить соединение';}
  });
+})();
+</script><script id="xpftNavdataManager">
+(function(){
+ const $=id=>document.getElementById(id);
+ const cycle=$('xpftAiracCycle'),status=$('xpftAiracStatus'),scan=$('xpftNavdataScan'),installOut=$('xpftAiracInstallResult');
+ if(!cycle||!status||!scan||!installOut)return;
+ let xplaneHandle=null,customDataHandle=null,packageHandle=null,packageFiles=[];
+ const supported=!!(window.showDirectoryPicker&&window.isSecureContext);
+ function setStatus(text){status.textContent=text;}
+ function safeText(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+ function cycleFrom(text){const m=text.match(/(?:data\s+cycle|AIRAC\s+cycle|cycle)\s*[:= -]*\s*(\d{4})/i);return m?m[1]:'';}
+ async function readCycle(){
+  try{
+   const file=await (await customDataHandle.getFileHandle('earth_nav.dat')).getFile();
+   const head=(await file.slice(0,16000).text());
+   const found=cycleFrom(head);
+   cycle.innerHTML=found?safeText(found)+'<span class="u"> AIRAC</span>':'Не определён<span class="u">проверь пакет</span>';
+   setStatus(found?'База найдена':'Файл найден, цикл не распознан');
+   scan.textContent='Найден Custom Data/earth_nav.dat · '+file.size.toLocaleString('ru-RU')+' байт'+(found?' · AIRAC '+found:'');
+  }catch(e){
+   cycle.innerHTML='—<span class="u">нет earth_nav.dat</span>';setStatus('База не найдена');
+   scan.textContent='В выбранной папке не найден Custom Data/earth_nav.dat. Проверь, что выбрана корневая папка X-Plane 12.';
+  }
+ }
+ async function walk(dir,prefix=''){
+  const out=[];
+  for await(const [name,h] of dir.entries()){
+   if(name==='.xpft-backup'||name==='.DS_Store'||name==='__MACOSX')continue;
+   const rel=prefix?prefix+'/'+name:name;
+   if(h.kind==='file')out.push({handle:h,path:rel});
+   else if(h.kind==='directory')out.push(...await walk(h,rel));
+  }
+  return out;
+ }
+ function updateInstallButton(){
+  $('xpftInstallAirac').disabled=!(customDataHandle&&packageHandle&&packageFiles.length&&supported);
+ }
+ $('xpftChooseXplane').addEventListener('click',async()=>{
+  if(!supported){scan.textContent='Для выбора папки и установки файлов открой сайт в актуальном Google Chrome или Edge на macOS.';return;}
+  try{
+   xplaneHandle=await window.showDirectoryPicker({id:'xpft-xplane-root',mode:'readwrite'});
+   $('xpftXplanePathLabel').textContent=xplaneHandle.name;
+   $('xpftXplanePathHint').textContent='Выбрана корневая папка симулятора.';
+   try{customDataHandle=await xplaneHandle.getDirectoryHandle('Custom Data');}
+   catch(e){customDataHandle=null;cycle.innerHTML='—<span class="u">Custom Data отсутствует</span>';setStatus('Папка Custom Data не найдена');scan.textContent='В этой папке нет Custom Data. Проверь, что выбрана корневая папка X-Plane 12.';updateInstallButton();return;}
+   await readCycle();updateInstallButton();
+  }catch(e){if(e.name!=='AbortError')scan.textContent='Не удалось открыть папку: '+e.message;}
+ });
+ $('xpftChooseAirac').addEventListener('click',async()=>{
+  if(!supported){installOut.textContent='Для выбора папки и записи файлов открой сайт в актуальном Google Chrome или Edge на macOS.';return;}
+  try{
+   packageHandle=await window.showDirectoryPicker({id:'xpft-airac-package',mode:'read'});
+   packageFiles=await walk(packageHandle);
+   $('xpftAiracPackageHint').textContent=packageHandle.name+' · файлов: '+packageFiles.length;
+   installOut.textContent=packageFiles.length?'Пакет прочитан. Перед установкой проверь, что это распакованный пакет AIRAC для X-Plane 12.':'В выбранной папке не найдено файлов.';
+   updateInstallButton();
+  }catch(e){if(e.name!=='AbortError')installOut.textContent='Не удалось прочитать пакет: '+e.message;}
+ });
+ $('xpftInstallAirac').addEventListener('click',async()=>{
+  const button=$('xpftInstallAirac');
+  if(!customDataHandle||!packageHandle||!packageFiles.length)return;
+  if(!confirm('Установить '+packageFiles.length+' файлов в '+xplaneHandle.name+'/Custom Data? Все заменяемые файлы будут сохранены в .xpft-backup.'))return;
+  button.disabled=true;button.textContent='Установка…';let done=0,backed=0;
+  try{
+   const permission=await xplaneHandle.requestPermission({mode:'readwrite'});
+   if(permission!=='granted')throw new Error('Нет разрешения на запись в папку X-Plane.');
+   const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+   for(const item of packageFiles){
+    const parts=item.path.split('/');let sourceDir=packageHandle;
+    for(const part of parts.slice(0,-1))sourceDir=await sourceDir.getDirectoryHandle(part);
+    const sourceFile=await sourceDir.getFileHandle(parts[parts.length-1]);
+    let targetDir=customDataHandle;
+    for(const part of parts.slice(0,-1))targetDir=await targetDir.getDirectoryHandle(part,{create:true});
+    const filename=parts[parts.length-1];
+    try{
+     const existing=await targetDir.getFileHandle(filename);
+     const oldFile=await existing.getFile();
+     let backupDir=await customDataHandle.getDirectoryHandle('.xpft-backup',{create:true});
+     backupDir=await backupDir.getDirectoryHandle(stamp,{create:true});
+     for(const part of parts.slice(0,-1))backupDir=await backupDir.getDirectoryHandle(part,{create:true});
+     const backup=await backupDir.getFileHandle(filename,{create:true});
+     const backupWriter=await backup.createWritable();await backupWriter.write(await oldFile.arrayBuffer());await backupWriter.close();backed++;
+    }catch(e){if(e.name!=='NotFoundError')throw e;}
+    const data=await (await sourceFile.getFile()).arrayBuffer();
+    const target=await targetDir.getFileHandle(filename,{create:true});
+    const writer=await target.createWritable();await writer.write(data);await writer.close();done++;
+    installOut.textContent='Скопировано '+done+' / '+packageFiles.length+' файлов · резервных копий: '+backed;
+   }
+   installOut.textContent='Готово: установлено '+done+' файлов. Резервных копий: '+backed+'. Перезапусти X-Plane 12 и проверь навигацию.';
+   await readCycle();
+  }catch(e){installOut.textContent='Установка остановлена после '+done+' файлов. Ошибка: '+e.message+' Проверь резервную копию в Custom Data/.xpft-backup.';}
+  finally{button.disabled=false;button.textContent='Установить AIRAC';updateInstallButton();}
+ });
+ if(!supported){scan.textContent='Режим установки файлов доступен в актуальном Google Chrome или Edge на macOS. Safari не поддерживает нужный выбор и запись папки.';}
 })();
 </script></body>
 </html>
