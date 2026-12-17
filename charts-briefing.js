@@ -243,14 +243,16 @@
   }
   function renderProviderLinks(a) {
     const host=$('xpftChartProviders');if(!host)return;
-    const code=airportCode(a);const us=(a.country||'').toUpperCase()==='US';
-    const faaCode=weatherAirportCode(a)||code;
-    const faaUrl=us?faaAirportUrl(faaCode):FAA_DTPP_URL;
-    const faaCycle=us?faaCycleCode():'';
-    let cards='';
-    if(us)cards+='<a class="xpftProviderCard" href="'+faaUrl+'" target="_blank" rel="noopener"><b>FAA d-TPP · cycle '+esc(faaCycle)+'</b><span>Прямой официальный поиск по '+esc(faaCode)+'. Актуальные Airport Diagrams, IAP, SID/DP и STAR, опубликованные в 28-дневном цикле FAA. PDF остаются на сайте FAA.</span><em>Открыть схемы '+esc(faaCode)+' ↗</em></a>';
-    cards+='<a class="xpftProviderCard" href="'+CHARTFOX_URL+encodeURIComponent(code)+'" target="_blank" rel="noopener"><b>ChartFox · flight simulation</b><span>Дополнительная библиотека симуляторных схем. Ссылка сразу открывает страницу выбранного ICAO; ChartFox может попросить вход. Сайт не копирует и не перепубликует чужие документы.</span><em>Открыть схемы этого аэропорта ↗</em></a>';
-    host.innerHTML=cards+'<div class="xpftProviderFoot">Для '+esc(code)+' показываются только документы, у которых есть проверенный файл/источник. Сторонние библиотеки открываются у своего издателя и не подменяют AIP.</div>';
+    const code=airportCode(a);
+    const country=String(a.country||'').toUpperCase();
+    if(country==='US'){
+      const faaCode=weatherAirportCode(a)||code;
+      const faaUrl=faaAirportUrl(faaCode);
+      const cycle=faaCycleCode();
+      host.innerHTML='<div class="xpftProviderFoot"><b>FAA d-TPP · цикл '+esc(cycle)+'</b><br>Официальные схемы аэропорта '+esc(faaCode)+'. Выбери Airport Diagram, IAP, SID/DP или STAR в списке ниже. Просмотр открывается в этой панели, если FAA разрешает встроенное отображение.</div><iframe class="xpftFaaChartFrame" title="FAA d-TPP charts '+esc(faaCode)+'" src="'+faaUrl+'" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen"></iframe>';
+      return;
+    }
+    host.innerHTML='<div class="xpftProviderFoot"><b>'+esc(code)+' · '+esc(a.countryName||country||'')+'</b><br>Аэропорт найден в мировом каталоге. Проверенные официальные PDF-чарты для этой страны пока не подключены. Здесь не показываются случайные ссылки или неподтверждённые схемы.</div>';
   }
   function installLayout() {
     const tab=$('tab-charts');if(!tab||tab.dataset.xpftCockpit==='1')return;
@@ -425,14 +427,14 @@
       #tab-charts .xpftRoutePair button small{font-size:9px;color:var(--muted)}
       #tab-charts .xpftRoutePair button b{font-size:18px}
       #tab-charts .xpftRoutePair button span{font-size:9px;color:var(--accent)}
-      #tab-charts .xpftChartProviders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      #tab-charts .xpftChartProviders{display:block;min-width:0}\n      #tab-charts .xpftFaaChartFrame{display:block;width:100%;height:620px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:9px}\n      #tab-charts .xpftProviderFoot{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
       #tab-charts .xpftProviderCard{padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);text-decoration:none;display:flex;flex-direction:column;gap:6px}
       #tab-charts .xpftProviderCard b{font-size:11px}
       #tab-charts .xpftProviderCard span{font-size:10px;line-height:1.4;color:var(--muted)}
       #tab-charts .xpftProviderCard em{font-size:10px;font-style:normal;color:var(--accent);font-weight:700}
       #tab-charts .xpftProviderCard:hover{border-color:var(--accent)}
       @media(max-width:980px){#tab-charts .xpftChartsWorkspace{grid-template-columns:minmax(250px,310px) minmax(0,1fr)}#tab-charts .xpftBriefGrid{grid-template-columns:1fr}}
-      @media(max-width:720px){#tab-charts .xpftRouteSummaries{grid-template-columns:1fr}#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}#tab-charts .xpftChartProviders{grid-template-columns:1fr}}
+      @media(max-width:720px){#tab-charts .xpftFaaChartFrame{height:68vh;min-height:440px}#tab-charts .xpftRouteSummaries{grid-template-columns:1fr}#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}#tab-charts .xpftChartProviders{grid-template-columns:1fr}}
       body.light #tab-charts .xpftChartsLibrary,body.light #tab-charts .xpftChartsPreview,body.light #tab-charts .xpftApproachBrief{background:var(--card)}
     `;
     document.head.appendChild(style);
