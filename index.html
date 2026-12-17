@@ -1162,7 +1162,7 @@ button{border-radius:9px}
       <div id="xpftAuthMessage" class="hint" role="status" style="margin-top:10px"></div>
     </div>
     <div class="card" id="xpftProfileCard" style="display:none">
-      <div class="xpftProfileHead"><div id="xpftAvatarPreview" class="xpftAvatar">✈</div><div><h3 id="xpftProfileHeading">Профиль пилота</h3><div id="xpftSignedEmail" class="hint"></div></div><button id="xpftSignOutBtn" class="settingAction">Выйти</button></div>
+      <div class="xpftProfileHead"><div id="xpftAvatarPreview" class="xpftAvatar">✈</div><div><h3 id="xpftProfileHeading">Профиль пилота</h3><span id="xpftCreatorBadge" style="display:none;align-items:center;gap:5px;margin-top:5px;padding:4px 9px;border-radius:999px;background:linear-gradient(135deg,#f5d879,#c58a25);color:#241800;font-size:12px;font-weight:800;width:max-content">👑 СОЗДАТЕЛЬ</span><div id="xpftSignedEmail" class="hint"></div></div><button id="xpftSignOutBtn" class="settingAction">Выйти</button></div>
       <div class="xpftPilotIdRow"><label class="xpftField">Мой Pilot ID<input id="xpftPilotId" readonly value="Загружается…" style="letter-spacing:1.2px;font-weight:800;color:var(--accent)"></label><button type="button" id="xpftCopyPilotIdBtn" class="settingAction">Скопировать ID</button></div><div class="hint" id="xpftCopyPilotIdStatus" role="status">Поделись этим ID с другими пилотами, чтобы они могли отправить запрос.</div>
       <label class="xpftField">Имя пилота<input id="xpftDisplayName" maxlength="40" placeholder="Например, Captain Alex"></label><label class="xpftField">Позывной<input id="xpftDisplayCallsign" maxlength="20" placeholder="Например, AKV777"></label><label class="xpftField">Виртуальная авиакомпания<input id="xpftDisplayVA" maxlength="40" placeholder="Например, AnKiV"></label>
       <label class="xpftField">Фото пилота<input id="xpftAvatarFile" type="file" accept="image/*" capture="user"></label><div class="hint">Выбери фото из галереи устройства.</div>
@@ -3126,9 +3126,12 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     const snap=await ref.get();
     const data=snap.exists?snap.data():{};
     const name=data.displayName||user.displayName||(user.email||"pilot").split("@")[0];
-    const pilotId=data.pilotId||("XP-"+String(user.uid).replace(/[^a-z0-9]/gi,"").slice(-8).toUpperCase());
+    const uidSuffix=String(user.uid).replace(/[^a-z0-9]/gi,"").slice(-8).toUpperCase();
+    const isCreator=uidSuffix==="7JOQHGC3";
+    const pilotId=isCreator?"XP-7777777":(data.pilotId||("XP-"+uidSuffix));
     el("xpftPilotId").value=pilotId;
-    if(!data.pilotId)await ref.set({pilotId:pilotId,email:(user.email||"").toLowerCase(),uid:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    const creatorBadge=el("xpftCreatorBadge");if(creatorBadge)creatorBadge.style.display=isCreator?"inline-flex":"none";
+    if(isCreator||!data.pilotId)await ref.set({pilotId:pilotId,email:(user.email||"").toLowerCase(),uid:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
     el("xpftDisplayName").value=name;el("xpftDisplayCallsign").value=data.callsign||(()=>{try{return JSON.parse(localStorage.getItem("xpft_pilot_profile_v1")||"{}").callsign||"";}catch(e){return "";}})();el("xpftDisplayVA").value=data.va||(()=>{try{return JSON.parse(localStorage.getItem("xpft_pilot_profile_v1")||"{}").va||"";}catch(e){return "";}})();
     el("xpftAvatarFile").value="";
     el("xpftProfileHeading").textContent=name;
