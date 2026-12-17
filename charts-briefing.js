@@ -93,15 +93,22 @@
       rows.forEach(a=>{const code=airportCode(a);if(AIRPORT_ALIASES[code])a.names=[...(Array.isArray(a.names)?a.names:[]),...AIRPORT_ALIASES[code]];if(!a.countryName)a.countryName=COUNTRY_NAMES[a.country]||a.country;});
       const exact=rows.filter(a=>[a.icao,a.icaoCode,a.ident,a.iata,a.localCode,a.gpsCode].some(x=>String(x||'').toLowerCase()===q));
       const rest=rows.filter(a=>!exact.includes(a)&&airportMatches(a,q));
-      const found=[...exact,...rest].slice(0,20);
-      if(!found.length){results.innerHTML='<div class="chartsEmpty">В мировом каталоге не найдено совпадений. Попробуй ICAO, IATA или полное название.</div>';if(chartArea)chartArea.hidden=true;return;}
-      results.innerHTML=found.map((a,i)=>{
-        const code=airportCode(a)||a.ident||'Без ICAO';
-        const place=[a.city,a.countryName||COUNTRY_NAMES[a.country]||a.country].filter(Boolean).join(' · ');
-        return '<button type="button" class="chartsItem xpftAirportResult" data-xpft-airport-index="'+i+'"><span><b>'+esc(code)+' · '+esc(a.name)+'</b><small>'+esc(place)+' · '+esc(TYPE_NAMES[a.type]||a.type||'Аэродром')+'</small></span><span class="xpftResultTag">'+(a.charts&&a.charts.length?esc(a.charts.length+' схем'):'Каталог')+'</span></button>';
-      }).join('')+'<div class="xpftSearchCount">Совпадений показано: '+found.length+' · источник: OurAirports</div>';
-      results.querySelectorAll('[data-xpft-airport-index]').forEach((button)=>button.addEventListener('click',()=>selectAirport(found[Number(button.dataset.xpftAirportIndex)])));
-      if(forceSelect && (exact.length===1||found.length===1)) selectAirport(exact[0]||found[0]);
+      const ordered=[...exact,...rest];
+      if(!ordered.length){results.innerHTML='<div class="chartsEmpty">В мировом каталоге не найдено совпадений. Попробуй ICAO, IATA или полное название.</div>';if(chartArea)chartArea.hidden=true;return;}
+      let shown=50;
+      const renderResults=()=>{
+        const found=ordered.slice(0,shown);
+        results.innerHTML=found.map((a,i)=>{
+          const code=airportCode(a)||a.ident||'Без ICAO';
+          const place=[a.city,a.countryName||COUNTRY_NAMES[a.country]||a.country].filter(Boolean).join(' · ');
+          return '<button type="button" class="chartsItem xpftAirportResult" data-xpft-airport-index="'+i+'"><span><b>'+esc(code)+' · '+esc(a.name)+'</b><small>'+esc(place)+' · '+esc(TYPE_NAMES[a.type]||a.type||'Аэродром')+'</small></span><span class="xpftResultTag">'+(a.charts&&a.charts.length?esc(a.charts.length+' схем'):'Каталог')+'</span></button>';
+        }).join('')+'<div class="xpftSearchCount">Найдено: '+ordered.length.toLocaleString('ru-RU')+' · показано: '+found.length+' · источник: OurAirports</div>'+(ordered.length>shown?'<button type="button" class="settingAction xpftShowMoreAirports">Показать ещё 50</button>':'');
+        results.querySelectorAll('[data-xpft-airport-index]').forEach((button)=>button.addEventListener('click',()=>selectAirport(found[Number(button.dataset.xpftAirportIndex)])));
+        const more=results.querySelector('.xpftShowMoreAirports');
+        if(more)more.addEventListener('click',()=>{shown+=50;renderResults();});
+      };
+      renderResults();
+      if(forceSelect && (exact.length===1||ordered.length===1)) selectAirport(exact[0]||ordered[0]);
     } catch(error) {
       results.innerHTML='<div class="chartsEmpty">Не удалось загрузить мировой каталог. Проверь интернет и повтори поиск. ('+esc(error.message||error)+')</div>';
     }
