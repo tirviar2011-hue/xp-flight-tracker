@@ -60,6 +60,7 @@
     try { return await airportIndexPromise; } finally { airportIndexPromise=null; }
   }
   function airportCode(a) { return String((a && (a.icaoCode || (a.icao && a.icao.length===4 ? a.icao : '') || a.ident || a.icao)) || '').toUpperCase(); }
+  function weatherAirportCode(a) { const code=String(a&&(a.icaoCode||(!a.catalog?a.icao:''))||'').toUpperCase();return /^[A-Z]{4}$/.test(code)?code:''; }
   function airportMatches(a,q) {
     const fields=[a.icao,a.icaoCode,a.ident,a.iata,a.localCode,a.gpsCode,a.name,a.city,a.country,a.countryName,a.keywords,...(Array.isArray(a.names)?a.names:[])].filter(Boolean).map(x=>String(x).toLowerCase());
     return fields.some(x=>x===q) || fields.some(x=>x.includes(q));
@@ -85,7 +86,7 @@
         return '<button type="button" class="chartsItem xpftAirportResult" data-xpft-airport-index="'+i+'"><span><b>'+esc(code)+' · '+esc(a.name)+'</b><small>'+esc(place)+' · '+esc(TYPE_NAMES[a.type]||a.type||'Аэродром')+'</small></span><span class="xpftResultTag">'+(a.charts&&a.charts.length?esc(a.charts.length+' схем'):'Каталог')+'</span></button>';
       }).join('')+'<div class="xpftSearchCount">Совпадений показано: '+found.length+' · источник: OurAirports</div>';
       results.querySelectorAll('[data-xpft-airport-index]').forEach((button)=>button.addEventListener('click',()=>selectAirport(found[Number(button.dataset.xpftAirportIndex)])));
-      if(forceSelect && exact.length===1) selectAirport(exact[0]);
+      if(forceSelect && (exact.length===1||found.length===1)) selectAirport(exact[0]||found[0]);
     } catch(error) {
       results.innerHTML='<div class="chartsEmpty">Не удалось загрузить мировой каталог. Проверь интернет и повтори поиск. ('+esc(error.message||error)+')</div>';
     }
@@ -200,7 +201,7 @@
     const wxRefresh=host.querySelector('[data-xpft-refresh]');if(wxRefresh)wxRefresh.addEventListener('click',()=>refreshAirportBrief(a,true));
   }
   async function refreshAirportBrief(a,forceWeather) {
-    const requestId=++briefingRequestId;selectedAirport=a;const code=airportCode(a);if(!code){renderBriefing(a,[],null);return;}
+    const requestId=++briefingRequestId;selectedAirport=a;const code=weatherAirportCode(a);if(!code){renderBriefing(a,[],null);return;}
     const host=$('xpftApproachBrief');if(host)host.innerHTML='<div class="chartsEmpty">Загружаю данные ВПП и погодную сводку…</div>';
     const [runwayResult,weatherResult]=await Promise.allSettled([loadRunways(),fetchWeather(code,!!forceWeather)]);
     const map=runwayResult.status==='fulfilled'?runwayResult.value:null;
@@ -417,7 +418,7 @@
     if(original&&window.MutationObserver)new MutationObserver(()=>{if(selectedAirport)updateFavouriteButton();}).observe(original,{childList:true,subtree:true,characterData:true});
     renderQuickAirports();renderRouteBrief();
     if(weatherTimer)clearInterval(weatherTimer);
-    weatherTimer=setInterval(()=>{const tab=$('tab-charts'),current=selectedAirport;if(tab&&tab.classList.contains('active')&&current){const code=airportCode(current);fetchWeather(code).then(wx=>{if(selectedAirport!==current)return;selectedWeather=wx;loadRunways().then(map=>{if(selectedAirport!==current)return;renderBriefing(current,map.get(String(current.ident||current.icao||code).toUpperCase())||map.get(code)||[],wx);});}).catch(()=>{});}},5*60*1000);
+    weatherTimer=setInterval(()=>{const tab=$('tab-charts'),current=selectedAirport;if(tab&&tab.classList.contains('active')&&current){const code=weatherAirportCode(current);if(!code)return;fetchWeather(code).then(wx=>{if(selectedAirport!==current)return;selectedWeather=wx;loadRunways().then(map=>{if(selectedAirport!==current)return;renderBriefing(current,map.get(String(current.ident||current.icao||code).toUpperCase())||map.get(code)||[],wx);});}).catch(()=>{});}},5*60*1000);
     loadAirportIndex().catch(()=>{});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
