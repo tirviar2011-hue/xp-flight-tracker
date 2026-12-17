@@ -989,7 +989,7 @@ button{border-radius:9px}
         <div class="historyLegend" id="historyMapLegend"></div>
       </div>
       <div class="stats" id="stats"></div>
-      <div class="actions" style="margin:0 0 12px;gap:16px;align-items:center"><a href="/api/flights.csv">Экспорт журнала в CSV</a><button id="exportJson">⬇ Резервная копия (JSON)</button><button id="importJson">⬆ Импорт копии</button><button id="restoreOld">♻ Восстановить из старой версии</button><button id="xpftSyncBtn" type="button">🔄 Синхронизировать с плагином</button><span class="diskSyncStatus" style="font-size:12px"></span><input type="file" id="importJsonFile" accept="application/json,.json" style="display:none"></div>
+      <div class="actions" style="margin:0 0 12px;gap:16px;align-items:center"><a href="/api/flights.csv">Экспорт журнала в CSV</a><button id="exportJson">⬇ Резервная копия (JSON)</button><button id="importJson">⬆ Импорт копии</button><button id="restoreOld">♻ Восстановить из старой версии</button><button id="xpftSyncBtn" type="button">🔄 Синхронизировать с плагином</button><span class="diskSyncStatus" style="font-size:12px"></span><span class="hint" style="font-size:11px">Секреты Telegram/Discord не включаются в резервные копии.</span><input type="file" id="importJsonFile" accept="application/json,.json" style="display:none"></div>
       <div id="detail"></div>
       <div id="recordsRoot"></div>
       <div id="flights"></div>
@@ -2815,7 +2815,7 @@ async function exportFlightCsv(){
 
 // Backup / restore of the local journal (protects against cleared browser data or a renamed file).
 $('exportJson').onclick=()=>{
-  const dump={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(xpft_|xpt_|skylog_)/.test(k)&&k!=='xpft_active_flight')dump[k]=localStorage.getItem(k);}}catch(e){}
+  const dump={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(xpft_|xpt_|skylog_)/.test(k)&&k!=='xpft_active_flight'&&!/^(xpft_tg_token|xpft_discord_webhook|xpft_tg_chat)$/.test(k))dump[k]=localStorage.getItem(k);}}catch(e){}
   const data={app:'XPFT',version:19,exported:new Date().toISOString(),flights:xpftLocalFlights(),fleet:localFleet,dump};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download='XPFT_journal_backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
@@ -2878,7 +2878,7 @@ function xpftRestoreDump(d){
   merge('xpft_local_fleet','id');
   merge(XPFT_LOCAL_FLIGHTS_KEY,'id',(a,b)=>(Number(b.start)||0)-(Number(a.start)||0));
   Object.keys(d).forEach(k=>{
-    if(!/^(xpft_|xpt_|skylog_)/.test(k)||k==='xpft_active_flight'||k==='xpft_local_fleet'||k===XPFT_LOCAL_FLIGHTS_KEY)return;
+    if(!/^(xpft_|xpt_|skylog_)/.test(k)||k==='xpft_active_flight'||/^(xpft_tg_token|xpft_discord_webhook|xpft_tg_chat)$/.test(k)||k==='xpft_local_fleet'||k===XPFT_LOCAL_FLIGHTS_KEY)return;
     try{if(localStorage.getItem(k)===null&&typeof d[k]==='string'){localStorage.setItem(k,d[k]);n++;}}catch(e){}
   });
   return n;
