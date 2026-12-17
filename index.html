@@ -2586,6 +2586,7 @@ function renderCareer(list){
   const ranks=[['Курсант',0],['Стажёр',500],['Второй пилот',1500],['Первый пилот',3500],['Капитан',7000],['Старший капитан',12000],['Инструктор',20000],['Главный пилот',30000]];
   let rank=ranks[0],next=ranks[1]||null;
   for(let i=0;i<ranks.length;i++){if(xp>=ranks[i][1]){rank=ranks[i];next=ranks[i+1]||null;}}
+  const profileStats=$('xpftPilotStats');if(profileStats)profileStats.innerHTML='<div class="tile"><div class="l">Звание</div><div class="v" style="font-size:18px">'+rank[0]+'</div></div><div class="tile"><div class="l">Полных рейсов</div><div class="v">'+full.length+'</div></div><div class="tile"><div class="l">Налёт</div><div class="v">'+hours.toFixed(1)+' ч</div></div>';
   const ach=[
     {i:'✈',n:'Первый рейс',d:'Завершить первый полноценный рейс',cur:full.length,max:1},
     {i:'◎',n:'Десять рейсов',d:'Выполнить 10 полноценных рейсов',cur:full.length,max:10},
