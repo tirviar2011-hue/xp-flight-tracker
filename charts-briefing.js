@@ -13,6 +13,21 @@
   const WEATHER_BASE = 'https://datamask.org/api/v1';
   const FAA_NOTAM_URL = 'https://notams.aim.faa.gov/notamSearch/';
   const FAA_DTPP_URL = 'https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp/search/';
+  // FAA d-TPP uses 28-day cycles effective at 0901Z. Anchor verified against cycle 2701 (21 Jan 2027).
+  function faaCycleCode(now=Date.now()) {
+    const cycleMs=28*24*60*60*1000;
+    const anchorUtc=Date.UTC(2027,0,21,9,1,0);
+    const index=Math.floor((now-anchorUtc)/cycleMs);
+    const yearShift=Math.floor(index/13);
+    const year=2027+yearShift;
+    const cycle=index-yearShift*13+1;
+    return String(year%100).padStart(2,'0')+String(cycle).padStart(2,'0');
+  }
+  function faaAirportUrl(icao) {
+    const code=String(icao||'').trim().toUpperCase();
+    if(!/^[A-Z0-9]{4}$/.test(code))return FAA_DTPP_URL;
+    return FAA_DTPP_URL+'results/?cycle='+faaCycleCode()+'&ident='+encodeURIComponent(code);
+  }
   const CHARTFOX_URL = 'https://chartfox.org/';
   const COUNTRY_NAMES = {RU:'Россия',US:'США',GB:'Великобритания',DE:'Германия',FR:'Франция',ES:'Испания',IT:'Италия',NL:'Нидерланды',BE:'Бельгия',CH:'Швейцария',AT:'Австрия',TR:'Турция',AE:'ОАЭ',TH:'Таиланд',JP:'Япония',CN:'Китай',IN:'Индия',CA:'Канада',AU:'Австралия',NZ:'Новая Зеландия',BR:'Бразилия',MX:'Мексика',ZA:'ЮАР',SG:'Сингапур',HK:'Гонконг',QA:'Катар',SA:'Саудовская Аравия',EG:'Египет',GR:'Греция',PL:'Польша',CZ:'Чехия',SE:'Швеция',NO:'Норвегия',FI:'Финляндия',DK:'Дания',IE:'Ирландия',PT:'Португалия',KR:'Южная Корея'};
   const TYPE_NAMES = {large_airport:'Крупный аэропорт',medium_airport:'Средний аэропорт',small_airport:'Малый аэродром',heliport:'Вертодром',seaplane_base:'Гидроаэродром',balloonport:'Аэростатная площадка'};
@@ -222,8 +237,11 @@
   function renderProviderLinks(a) {
     const host=$('xpftChartProviders');if(!host)return;
     const code=airportCode(a);const us=(a.country||'').toUpperCase()==='US';
+    const faaCode=weatherAirportCode(a)||code;
+    const faaUrl=us?faaAirportUrl(faaCode):FAA_DTPP_URL;
+    const faaCycle=us?faaCycleCode():'';
     let cards='';
-    if(us)cards+='<a class="xpftProviderCard" href="'+FAA_DTPP_URL+'" target="_blank" rel="noopener"><b>FAA d-TPP · official</b><span>Официальные PDF: Airport Diagrams, IAP, SID/DP и STAR для США, Аляски, Гавайев, Пуэрто-Рико и территорий.</span><em>Открыть поиск FAA ↗</em></a>';
+    if(us)cards+='<a class="xpftProviderCard" href="'+faaUrl+'" target="_blank" rel="noopener"><b>FAA d-TPP · cycle '+esc(faaCycle)+'</b><span>Прямой официальный поиск по '+esc(faaCode)+'. Актуальные Airport Diagrams, IAP, SID/DP и STAR, опубликованные в 28-дневном цикле FAA. PDF остаются на сайте FAA.</span><em>Открыть схемы '+esc(faaCode)+' ↗</em></a>';
     cards+='<a class="xpftProviderCard" href="'+CHARTFOX_URL+encodeURIComponent(code)+'" target="_blank" rel="noopener"><b>ChartFox · flight simulation</b><span>Дополнительная библиотека симуляторных схем. Ссылка сразу открывает страницу выбранного ICAO; ChartFox может попросить вход. Сайт не копирует и не перепубликует чужие документы.</span><em>Открыть схемы этого аэропорта ↗</em></a>';
     host.innerHTML=cards+'<div class="xpftProviderFoot">Для '+esc(code)+' показываются только документы, у которых есть проверенный файл/источник. Сторонние библиотеки открываются у своего издателя и не подменяют AIP.</div>';
   }
