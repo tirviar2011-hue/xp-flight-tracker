@@ -32,7 +32,7 @@ def main():
         page.wait_for_selector("#xpftAirportChartList [data-chart-ref]", timeout=15000)
         assert page.locator("#xpftAirportChartList [data-chart-ref]").count() == 6, "EFHK official AIP chart sections are missing"
         assert page.locator('#xpftAirportChartList [data-chart-ref*="IAC"]').is_visible(), "EFHK approach charts are missing"
-        with page.expect_popup() as efhk_popup:
+        with page.context.expect_page() as efhk_popup:
             page.locator('#xpftAirportChartList [data-chart-ref*="IAC"]').click()
         assert "ais.fi/eaip/006-2026_2026_11_26" in efhk_popup.value.url, "EFHK did not open the current official Finland AIP page"
         efhk_popup.value.close()
