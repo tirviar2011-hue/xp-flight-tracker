@@ -1001,8 +1001,8 @@ button{border-radius:9px}
       <div class="xpftBridgeSectionLabel">ДИАГНОСТИКА И ПОДКЛЮЧЕНИЕ</div>
             <div class="card xpftBridgeDiagnostics" id="xpftBridgeDiagnostics">
         <h3><span>🔌 X-Plane Bridge · Диагностика подключения</span><span class="pill gnd" id="xpftBridgeBadge">НЕ ПРОВЕРЕН</span></h3>
-        <p class="hint">Проверка локального XPFT Bridge на этом Mac. Запусти X-Plane 12 и установленный плагин, затем нажми кнопку. Проверяется тот же локальный API, который использует трекер.</p>
-        <div class="settingRow"><div><b>Локальный API</b><div class="hint" id="xpftBridgeEndpoint">http://127.0.0.1:49092/telemetry</div></div><button type="button" class="settingAction" id="xpftBridgeTest">Проверить соединение</button></div>
+        <p class="hint">Проверка всех способов локального подключения: XPFT Bridge (49092), штатный X-Plane Web API (8086) и Legacy Bridge (18881). Запусти X-Plane 12, загрузи самолёт и нажми кнопку.</p>
+        <div class="settingRow"><div><b>Локальный API</b><div class="hint" id="xpftBridgeEndpoint">49092 /telemetry · Web API 8086 · Legacy 18881</div></div><button type="button" class="settingAction" id="xpftBridgeTest">Проверить соединение</button></div>
         <div class="xpftBridgeResult hint" id="xpftBridgeResult" role="status" aria-live="polite">Ожидает проверки.</div>
         <div class="hint" style="margin-top:8px">Важно: открой сайт в Google Chrome. Если локальный адрес не отвечает, проверь установку XPFT Bridge в папке X-Plane 12/Resources/plugins и наличие плагина в Plugin Admin.</div>
       </div>
@@ -3453,22 +3453,44 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 (function(){
  const b=document.getElementById('xpftBridgeTest'),out=document.getElementById('xpftBridgeResult'),badge=document.getElementById('xpftBridgeBadge');
  if(!b||!out||!badge||b.dataset.ready)return;b.dataset.ready='1';
- b.addEventListener('click',async function(){
-  b.disabled=true;b.textContent='Проверяем…';out.className='xpftBridgeResult hint';out.textContent='Отправляем запрос к локальному API…';badge.className='pill gnd';badge.textContent='ПРОВЕРКА';
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+ async function probe(url){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),1800);
   try{
-   const response=await fetch('http://127.0.0.1:49092/telemetry',{method:'GET',cache:'no-store',signal:controller.signal});
+   const response=await fetch(url,{method:'GET',mode:'cors',cache:'no-store',signal:controller.signal});
    const body=await response.text();
-   if(!response.ok)throw new Error('HTTP '+response.status+' '+response.statusText);
-   let detail='API ответил успешно (HTTP '+response.status+').';
-   try{const data=JSON.parse(body);detail+=' Получены данные телеметрии: '+Object.keys(data).slice(0,8).join(', ')+(Object.keys(data).length>8?'…':'')+'.';}catch(e){detail+=' Ответ получен, но это не JSON.';}
-   out.className='xpftBridgeResult ok';out.textContent='✓ Bridge доступен. '+detail;badge.className='pill ok';badge.textContent='ПОДКЛЮЧЁН';
-  }catch(e){
-   let msg=e.name==='AbortError'?'Тайм-аут: локальный API не ответил за 5 секунд.':'Не удалось прочитать локальный API.';
-   if(e instanceof TypeError)msg+=' Браузер не получил доступ к адресу: проверь, что открыт Chrome, X-Plane запущен, Bridge установлен и разрешает запросы с сайта.';
-   else if(e.message)msg+=' '+e.message;
-   out.className='xpftBridgeResult fail';out.textContent='✕ '+msg;badge.className='pill fail';badge.textContent='НЕТ СВЯЗИ';
-  }finally{clearTimeout(timer);b.disabled=false;b.textContent='Проверить соединение';}
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   let data;try{data=JSON.parse(body);}catch(e){throw new Error('Сервис ответил не JSON');}
+   return {data,status:response.status};
+  }finally{clearTimeout(timer);}
+ }
+ b.addEventListener('click',async function(){
+  b.disabled=true;b.textContent='Проверяем…';out.className='xpftBridgeResult hint';out.textContent='Проверяю Bridge, штатный X-Plane Web API и старый Bridge…';badge.className='pill gnd';badge.textContent='ПРОВЕРКА';
+  const failures=[];let serviceSeen=false;
+  const checks=[
+   {name:'XPFT Bridge',url:'http://127.0.0.1:49092/telemetry',valid:d=>!!(d&&d.ready&&Number.isFinite(Number(d.lat))),detail:'Нативная телеметрия XPFT Bridge доступна.'},
+   {name:'X-Plane Web API',url:'http://127.0.0.1:8086/api/v3/datarefs?limit=1',valid:d=>{const list=d&&(d.data||d);return Array.isArray(list)&&list.length>0;},detail:'Штатный Web API X-Plane доступен. Отдельный XPFT Bridge не требуется.'},
+   {name:'Legacy Bridge',url:'http://127.0.0.1:18881/telemetry',valid:d=>!!(d&&d.connected&&d.ready&&Number.isFinite(Number(d.lat))),detail:'Старый XPFT Bridge доступен.'}
+  ];
+  try{
+   for(const item of checks){
+    try{
+     const result=await probe(item.url);serviceSeen=true;
+     if(item.valid(result.data)){
+      out.className='xpftBridgeResult ok';out.textContent='✓ '+item.name+' подключён. '+item.detail+' (HTTP '+result.status+').';badge.className='pill ok';badge.textContent='ПОДКЛЮЧЁН';return;
+     }
+     failures.push(item.name+': сервис отвечает, но телеметрия ещё не готова.');
+    }catch(e){failures.push(item.name+': '+(e.name==='AbortError'?'тайм-аут':e instanceof TypeError?'браузер заблокировал локальный запрос':e.message||'нет ответа'));}
+   }
+   if(serviceSeen){
+    out.className='xpftBridgeResult fail';out.textContent='Локальный сервис найден, но ни один источник пока не отдаёт готовую позицию самолёта. Запусти X-Plane, загрузи самолёт и проверь Plugin Admin. '+failures.join(' · ');
+    badge.className='pill fail';badge.textContent='НЕТ ТЕЛЕМЕТРИИ';
+   }else{
+    const blocked=failures.some(x=>x.includes('браузер заблокировал'));
+    out.className='xpftBridgeResult fail';
+    out.textContent=(blocked?'Браузер не разрешил странице доступ к localhost. Открой сайт в Chrome и разреши доступ к локальной сети, если браузер покажет запрос. Проверь, что локальный сервис разрешает CORS для сайта. ':'Ни один локальный интерфейс не ответил. Запусти X-Plane и проверь XPFT Bridge / Plugin Admin. ')+failures.join(' · ');
+    badge.className='pill fail';badge.textContent='НЕТ СВЯЗИ';
+   }
+  }finally{b.disabled=false;b.textContent='Проверить соединение';}
  });
 })();
 </script><script id="xpftNavdataManager">
