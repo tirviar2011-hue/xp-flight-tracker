@@ -30,6 +30,7 @@ def main():
         search_code(page, "EFHK")
         page.locator("#xpftAirportResults [data-airport-index]").first.click()
         page.wait_for_selector("#xpftAirportChartList [data-chart-ref]", timeout=15000)
+        assert page.locator("#xpftChartProviders").count() == 0, "External chart catalog cards should not be rendered"
         assert page.locator("#xpftAirportChartList [data-chart-ref]").count() == 6, "EFHK official AIP chart sections are missing"
         assert page.locator('#xpftAirportChartList [data-chart-ref*="IAC"]').is_visible(), "EFHK approach charts are missing"
         page.locator('#xpftAirportChartList [data-chart-ref*="IAC"]').click()
