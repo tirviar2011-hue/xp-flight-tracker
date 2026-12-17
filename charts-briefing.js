@@ -180,7 +180,7 @@
   function renderNotamBlock(a) {
     const code=airportCode(a);const us=(a.country||'').toUpperCase()==='US';
     if(us)return '<div class="xpftNotamBlock"><div><b>NOTAM · FAA</b><small>Официальный портал FAA для аэропортов США. Внутренний worldwide NOTAM-feed не подключён — показывать фиктивную сводку нельзя.</small></div><a class="settingAction" href="'+FAA_NOTAM_URL+'" target="_blank" rel="noopener">Открыть FAA NOTAM Search ↗</a><button class="settingAction xpftCopyCode" data-copy="'+esc(code)+'">Скопировать '+esc(code)+'</button></div>';
-    return '<div class="xpftNotamBlock"><div><b>NOTAM · проверка публикаций государства</b><small>Автоматическая NOTAM-лента в сайт не подключена. EUROCONTROL EAD Basic даёт бесплатный, но ограниченный публичный просмотр после регистрации; доступность национальных серий зависит от государства.</small></div><a class="settingAction" href="https://www.eurocontrol.int/service/european-ais-database-ead" target="_blank" rel="noopener">EUROCONTROL EAD / EAD Basic ↗</a></div>';
+    return '<div class="xpftNotamBlock"><div><b>NOTAM · проверка публикаций государства</b><small>Автоматическая NOTAM-лента в сайт не подключена. EUROCONTROL EAD Basic даёт бесплатный, но ограниченный публичный просмотр после регистрации; доступность национальных серий зависит от государства.</small></div><a class="settingAction" href="https://www.eurocontrol.int/service/european-ais-database" target="_blank" rel="noopener">EUROCONTROL EAD / EAD Basic ↗</a></div>';
   }
   function renderBriefing(a,runways,weatherData) {
     const host=$('xpftApproachBrief');if(!host)return;
@@ -222,7 +222,7 @@
     const code=airportCode(a);const us=(a.country||'').toUpperCase()==='US';
     let cards='';
     if(us)cards+='<a class="xpftProviderCard" href="'+FAA_DTPP_URL+'" target="_blank" rel="noopener"><b>FAA d-TPP · official</b><span>Официальные PDF: Airport Diagrams, IAP, SID/DP и STAR для США, Аляски, Гавайев, Пуэрто-Рико и территорий.</span><em>Открыть поиск FAA ↗</em></a>';
-    cards+='<a class="xpftProviderCard" href="'+CHARTFOX_URL+'" target="_blank" rel="noopener"><b>ChartFox · flight simulation</b><span>Дополнительный бесплатный каталог симуляторных схем. Покрытие зависит от аэропорта и источника; сайт не копирует и не перепубликует их документы.</span><em>Проверить покрытие ↗</em></a>';
+    cards+='<a class="xpftProviderCard" href="'+CHARTFOX_URL+encodeURIComponent(code)+'" target="_blank" rel="noopener"><b>ChartFox · flight simulation</b><span>Дополнительная библиотека симуляторных схем. Ссылка сразу открывает страницу выбранного ICAO; ChartFox может попросить вход. Сайт не копирует и не перепубликует чужие документы.</span><em>Открыть схемы этого аэропорта ↗</em></a>';
     host.innerHTML=cards+'<div class="xpftProviderFoot">Для '+esc(code)+' показываются только документы, у которых есть проверенный файл/источник. Сторонние библиотеки открываются у своего издателя и не подменяют AIP.</div>';
   }
   function installLayout() {
