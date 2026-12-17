@@ -34,6 +34,7 @@ def main():
             timeout=15000,
         )
         assert page.locator("#xpftChartOpenOriginal").is_visible(), "Original PDF fallback link is missing"
+        page.wait_for_selector("#xpftApproachBrief details.xpftBriefDisclosure", timeout=60000)
         assert page.locator("#xpftApproachBrief details.xpftBriefDisclosure").count() == 1, "Briefing is not collapsible"
         assert not page_errors, "Uncaught browser errors: " + " | ".join(page_errors)
         print("PASS: worldwide airport search, OMDB PDF viewer fallback, original PDF link and collapsible briefing.")
