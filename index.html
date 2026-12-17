@@ -6,12 +6,14 @@
 <title>XP FLIGHT TRACKER</title>
 <meta name="description" content="XP FLIGHT TRACKER — платформа для пилотов X-Plane: отслеживание полётов, карта, журнал рейсов, статистика, аэропорты и навигационные схемы.">
 <meta name="application-name" content="XP FLIGHT TRACKER">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://xp-flight-tracker.github.io/xp-flight-tracker/">
 <meta name="theme-color" content="#0b1220">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:title" content="XP FLIGHT TRACKER">
 <meta property="og:description" content="Отслеживание полётов X-Plane, карта, журнал рейсов, статистика и инструменты пилота.">
-<meta property="og:url" content="https://tirviar2011-hue.github.io/xp-flight-tracker/">
+<meta property="og:url" content="https://xp-flight-tracker.github.io/xp-flight-tracker/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="XP FLIGHT TRACKER">
 <meta name="twitter:description" content="Платформа для пилотов X-Plane: полёты, карта, журнал и статистика.">
@@ -897,6 +899,7 @@ button{border-radius:9px}
 
 </head>
 <body>
+<div id="xpftNetworkNotice" role="status" aria-live="polite" hidden>Нет подключения к интернету. Локальные данные остаются доступны, но вход, синхронизация и внешние источники могут временно не работать.</div>
 <div id="xpftTouchToast"><strong>✈ TOUCHDOWN</strong><span id="xpftTouchDetails">Landing detected</span></div>
 <div id="xpftReport"><div class="panel"><h2 style="margin:0">✈ FLIGHT REPORT</h2><div id="xpftReportMeta" class="hint"></div><div id="xpftReportData"></div><div class="actions"><button id="xpftSaveReport">Save report</button><button id="xpftCloseReport">Close</button></div></div></div>
 
@@ -1307,7 +1310,7 @@ window.__xpftLoadTs=Date.now();
 ['tab-live','tab-log','tab-xp'].forEach(id=>{const e=document.getElementById(id);if(e)document.getElementById('contentArea').appendChild(e);});
 const mapScreen=document.getElementById('mapScreen');
 const tabButtons=[...document.querySelectorAll('nav button[data-tab]')];
-function activateScreen(key){tabButtons.forEach(b=>b.classList.toggle('active',b.dataset.tab===key));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+key));mapScreen.classList.toggle('active',key==='map');if(key==='log'){loadFlights();setTimeout(()=>{if(historyMap)historyMap.invalidateSize();},100);}if(key==='fleet')renderFleetCards();if(key==='xp'&&window.__xpftReady)refreshCareer();if(key==='live'&&window.__xpftReady)ldKey=null;if(key==='map')setTimeout(()=>map.invalidateSize(),80);}
+function activateScreen(key){tabButtons.forEach(b=>{const active=b.dataset.tab===key;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+key));mapScreen.classList.toggle('active',key==='map');if(key==='log'){loadFlights();setTimeout(()=>{if(historyMap)historyMap.invalidateSize();},100);}if(key==='fleet')renderFleetCards();if(key==='xp'&&window.__xpftReady)refreshCareer();if(key==='live'&&window.__xpftReady)ldKey=null;if(key==='map')setTimeout(()=>map.invalidateSize(),80);}
 tabButtons.forEach(b=>b.onclick=()=>activateScreen(b.dataset.tab));activateScreen('dashboard');
 const xpftAirportData=[{icao:'VTSP',names:['phuket','phuket international','пхукет','пхукет интернешнл'],name:'Phuket International Airport',city:'Пхукет',country:'Таиланд',cycle:'AIRAC AIP AMDT 12/26',effective:'26 NOV 2026',source:'https://aip.caat.or.th/2026-11-26-AIRAC/html/eAIP/VT-AD-2.VTSP-en-GB.html',charts:[
 {title:'Aerodrome Chart - ICAO',ref:'AD 2-VTSP-2-1',type:'airport',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/292752.pdf'},
@@ -3808,6 +3811,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #xpftGuestInvite{position:fixed;z-index:9998;right:22px;bottom:22px;width:min(390px,calc(100vw - 28px));padding:17px 18px;border:1px solid rgba(76,201,240,.42);border-radius:15px;background:linear-gradient(145deg,#14243a,#0b1728);box-shadow:0 14px 44px rgba(0,0,0,.42);color:#e6edf7;display:none}
 #xpftGuestInvite b{display:block;font-size:14px;margin-bottom:5px}#xpftGuestInvite p{margin:0 0 12px;color:#a9bad0;font-size:12px;line-height:1.5}#xpftGuestInvite .xpftGuestActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#xpftGuestInvite button{border:1px solid #35627c;border-radius:9px;padding:9px 12px;background:#17334a;color:#eaf8ff;font-weight:700;cursor:pointer}#xpftGuestInvite button:last-child{background:transparent;border-color:#35465d;color:#a9bad0}
 @media(max-width:600px){#xpftGuestInvite{right:14px;bottom:14px}}
+/* Accessibility and resilient network feedback */
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+#xpftNetworkNotice{position:fixed;z-index:10020;top:12px;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));padding:11px 15px;border:1px solid rgba(255,184,77,.55);border-radius:12px;background:rgba(45,32,17,.97);color:#ffe4b3;box-shadow:0 10px 32px rgba(0,0,0,.35);font-size:13px;line-height:1.45;display:none;text-align:center}
+#xpftNetworkNotice[hidden]{display:none}
 </style>
 
 <div id="xpftGuestInvite" role="dialog" aria-live="polite" aria-label="Регистрация в XP Flight Tracker">
@@ -3866,6 +3874,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
   document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('nav button[data-tab="xp"]');if(b)setTimeout(boot,100);});
+})();
+</script>
+<script id="xpftNetworkStatus">
+(function(){
+  var notice=document.getElementById('xpftNetworkNotice');
+  if(!notice)return;
+  function update(){
+    var offline=!navigator.onLine;
+    notice.hidden=!offline;
+    if(offline)notice.textContent='Нет подключения к интернету. Локальные данные остаются доступны, но вход, синхронизация и внешние источники могут временно не работать.';
+  }
+  window.addEventListener('online',update);
+  window.addEventListener('offline',update);
+  update();
 })();
 </script>
 </body>
