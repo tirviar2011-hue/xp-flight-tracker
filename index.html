@@ -623,6 +623,13 @@ button{border-radius:9px}
     .navPinnedTitle{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.62;padding:4px 10px 2px}
 
 #tab-charts .chartsSearchHead{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}#tab-charts .chartsSearchHead b{font-size:16px}#tab-charts .chartsSearchHead span,#tab-charts .chartsViewerHead span{font-size:12px;color:var(--muted)}#tab-charts .chartsSearchRow{display:flex;gap:9px}#tab-charts .chartsSearchRow input{flex:1;min-width:0}#tab-charts .chartsAirportResults{margin-top:12px}#tab-charts .chartsEmpty{padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13px}#tab-charts .chartsAirportHeading{margin:18px 0 12px;font-size:15px;font-weight:800}#tab-charts .chartsAirportHeading span{display:block;color:var(--muted);font-size:12px;font-weight:500;margin-top:4px}#tab-charts .chartsFilterRow{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}#tab-charts .chartsFilterRow button.active{border-color:var(--accent);color:var(--accent)}#tab-charts .chartsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#tab-charts .chartsItem{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);cursor:pointer}#tab-charts .chartsItem:hover,#tab-charts .chartsItem.active{border-color:var(--accent);background:rgba(90,150,255,.07)}#tab-charts .chartsItem small{display:block;color:var(--muted);font-size:11px;margin-top:4px}#tab-charts .chartsViewerHead{display:flex;flex-direction:column;gap:4px;margin-top:18px}#tab-charts .chartsPdfViewer{display:block;width:100%;height:min(76vh,850px);min-height:520px;border:1px solid var(--line);border-radius:10px;margin-top:10px;background:#fff}#tab-charts .chartsLocal{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}#tab-charts .chartsLocal>div{display:flex;flex-direction:column;gap:4px}#tab-charts .chartsLocal span{font-size:12px;color:var(--muted)}@media(max-width:700px){#tab-charts .chartsList{grid-template-columns:1fr}#tab-charts .chartsSearchRow{flex-direction:column}#tab-charts .chartsPdfViewer{min-height:420px}}
+
+/* Career achievements browser */
+.achFilters,.achPager{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.achFilters button,.achPager button{border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);padding:8px 12px;cursor:pointer}
+.achFilters button.active{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--bg))}
+.achPager{justify-content:space-between}.achPager button:disabled{opacity:.35;cursor:default}
+@media(max-width:700px){.achGrid{grid-template-columns:1fr!important}}
 </style>
 <style>
 .xpftAuthCard,.xpftProfileStats{max-width:680px}
@@ -2547,51 +2554,105 @@ function xpftApplyMapLabels(){
 xpftApplyLanguage();xpftSetLocalizedTiles();
 
 // ================= v18: career, CSV, backup, seeded flight, startup =================
+function xpftAirportKey(v){
+  if(!v)return '';
+  return String(typeof v==='string'?v:(v.icao||v.code||v.name||'')).trim().toUpperCase();
+}
+function xpftIsTrainingFlight(f){
+  const dep=xpftAirportKey(f.dep),arr=xpftAirportKey(f.arr);
+  return (!dep&&!arr)||(!!dep!==!!arr)||(!!dep&&!!arr&&dep===arr);
+}
 function xpftFlightXp(f){
-  const dist=Number(f.dist_nm)||0, l=f.landings&&f.landings.length?f.landings[f.landings.length-1]:null;
-  const parts=[{k:'Вылет',v:100},{k:'Дистанция',v:Math.round(dist*0.5)}];
+  const dep=xpftAirportKey(f.dep),arr=xpftAirportKey(f.arr);
+  if(!dep&&!arr)return {total:0,kind:'incomplete',parts:[{k:'Маршрут не определён',v:0}]};
+  if(!dep||!arr||dep===arr)return {total:10,kind:'training',parts:[{k:'Тренировочная посадка',v:10}]};
+  const dist=Math.max(0,Number(f.dist_nm)||0),l=f.landings&&f.landings.length?f.landings[f.landings.length-1]:null;
+  const parts=[{k:'Полноценный рейс',v:100},{k:'Дистанция',v:Math.round(dist*0.5)}];
   if(l){const g=xpftLandingScore(l);parts.push({k:'Посадка · '+g.label,v:g.bonus});}
-  return {total:parts.reduce((a,p)=>a+p.v,0),parts};
+  return {total:parts.reduce((a,p)=>a+p.v,0),kind:'flight',parts};
 }
 function renderCareer(list){
   const root=$('careerRoot');if(!root)return;
-  let xp=0,secs=0,nm=0,soft=0;const rows=[];
-  list.forEach(f=>{
-    const x=xpftFlightXp(f);xp+=x.total;secs+=Number(f.airborne_s)||0;nm+=Number(f.dist_nm)||0;
+  const rows=list.map(f=>({f,x:xpftFlightXp(f)}));
+  const full=rows.filter(r=>r.x.kind==='flight');
+  const training=rows.filter(r=>r.x.kind==='training');
+  let xp=rows.reduce((a,r)=>a+r.x.total,0),secs=0,nm=0,soft=0,landings=0;
+  full.forEach(({f})=>{
+    secs+=Number(f.airborne_s)||0;nm+=Number(f.dist_nm)||0;
+    landings+=(f.landings||[]).length;
     (f.landings||[]).forEach(l=>{if(l.vs!==null&&l.vs!==undefined&&Number.isFinite(Number(l.vs))&&Math.abs(Number(l.vs))<=180)soft++;});
-    rows.push({f,x});
   });
-  const per=750,lvl=Math.floor(xp/per)+1,into=xp%per,hours=secs/3600;
-  const ranks=['Кадет','Стажёр','Второй пилот','Первый пилот','Капитан','Командир эскадрильи','Легенда авиалинии'];
+  const hours=secs/3600,per=750,lvl=Math.floor(xp/per)+1,into=xp%per;
+  const ranks=[['Курсант',0],['Стажёр',500],['Второй пилот',1500],['Первый пилот',3500],['Капитан',7000],['Старший капитан',12000],['Инструктор',20000],['Главный пилот',30000]];
+  let rank=ranks[0],next=ranks[1]||null;
+  for(let i=0;i<ranks.length;i++){if(xp>=ranks[i][1]){rank=ranks[i];next=ranks[i+1]||null;}}
   const ach=[
-    {i:'✈',n:'Первый вылет',d:'Завершить первый полёт',cur:list.length,max:1,fmt:v=>String(Math.floor(v))},
-    {i:'◎',n:'Маршрутизатор',d:'Выполнить 10 полётов',cur:list.length,max:10,fmt:v=>String(Math.floor(v))},
-    {i:'◷',n:'100 часов',d:'Налетать 100 часов',cur:hours,max:100,fmt:v=>v.toFixed(1)},
-    {i:'↗',n:'Дальний путь',d:'Пролететь суммарно 1 000 NM',cur:nm,max:1000,fmt:v=>String(Math.round(v))},
-    {i:'✦',n:'Мягкая рука',d:'Выполнить 5 посадок ниже 180 fpm',cur:soft,max:5,fmt:v=>String(Math.floor(v))},
-    {i:'★',n:'XP пилот',d:'Набрать 10 000 XP',cur:xp,max:10000,fmt:v=>String(Math.floor(v))}];
+    {i:'✈',n:'Первый рейс',d:'Завершить первый полноценный рейс',cur:full.length,max:1},
+    {i:'◎',n:'Десять рейсов',d:'Выполнить 10 полноценных рейсов',cur:full.length,max:10},
+    {i:'✈',n:'Опытный маршрутчик',d:'Выполнить 25 полноценных рейсов',cur:full.length,max:25},
+    {i:'★',n:'Пятьдесят рейсов',d:'Выполнить 50 полноценных рейсов',cur:full.length,max:50},
+    {i:'🏅',n:'Сто рейсов',d:'Выполнить 100 полноценных рейсов',cur:full.length,max:100},
+    {i:'◷',n:'Первые часы',d:'Налетать 5 часов на полноценных рейсах',cur:hours,max:5,dec:1},
+    {i:'◷',n:'Налёт 25 часов',d:'Налетать 25 часов',cur:hours,max:25,dec:1},
+    {i:'◷',n:'Налёт 50 часов',d:'Налетать 50 часов',cur:hours,max:50,dec:1},
+    {i:'◷',n:'Налёт 100 часов',d:'Налетать 100 часов',cur:hours,max:100,dec:1},
+    {i:'◷',n:'Профессиональный налёт',d:'Налетать 250 часов',cur:hours,max:250,dec:1},
+    {i:'↗',n:'Первые 100 NM',d:'Пролететь суммарно 100 NM',cur:nm,max:100},
+    {i:'↗',n:'Пятьсот миль',d:'Пролететь суммарно 500 NM',cur:nm,max:500},
+    {i:'↗',n:'Тысяча NM',d:'Пролететь суммарно 1 000 NM',cur:nm,max:1000},
+    {i:'🌍',n:'Покоритель маршрутов',d:'Пролететь суммарно 5 000 NM',cur:nm,max:5000},
+    {i:'▣',n:'Первая посадка',d:'Выполнить первую посадку на полноценном рейсе',cur:landings,max:1},
+    {i:'▣',n:'Десять посадок',d:'Выполнить 10 посадок',cur:landings,max:10},
+    {i:'▣',n:'Двадцать пять посадок',d:'Выполнить 25 посадок',cur:landings,max:25},
+    {i:'▣',n:'Сотня посадок',d:'Выполнить 100 посадок',cur:landings,max:100},
+    {i:'✦',n:'Мягкая рука',d:'Выполнить 5 мягких посадок до 180 fpm',cur:soft,max:5},
+    {i:'✦',n:'Мастер касания',d:'Выполнить 25 мягких посадок до 180 fpm',cur:soft,max:25},
+    {i:'✦',n:'Ювелирная посадка',d:'Выполнить 50 мягких посадок до 180 fpm',cur:soft,max:50},
+    {i:'⏱',n:'Дальний перелёт',d:'Выполнить рейс продолжительностью от 6 часов',cur:full.some(r=>(Number(r.f.airborne_s)||0)>=21600)?1:0,max:1},
+    {i:'🛬',n:'Тренировочная программа',d:'Выполнить 10 тренировочных посадок',cur:training.length,max:10},
+    {i:'🛩',n:'Собственный парк',d:'Добавить в парк 3 самолёта',cur:safeJSON('xpft_local_fleet',[]).length,max:3},
+    {i:'✧',n:'Карьерный рост',d:'Набрать 10 000 XP',cur:xp,max:10000}
+  ];
   const done=ach.filter(a=>a.cur>=a.max).length;
+  const nearest=ach.filter(a=>a.cur<a.max).sort((a,b)=>(a.cur/a.max)-(b.cur/b.max))[0];
+  const fmt=a=>a.dec?Number(a.cur).toFixed(a.dec):String(Math.floor(a.cur));
   root.innerHTML=`
-    <div class="pageTop"><div><h2>Карьера пилота</h2><p>XP начисляются автоматически за каждый записанный рейс.</p></div><span class="pill air">${list.length} ${list.length===1?'ПОЛЁТ':'ПОЛЁТОВ'}</span></div>
+    <div class="pageTop"><div><h2>Карьера пилота</h2><p>Полноценные рейсы и тренировочные посадки учитываются отдельно.</p></div><span class="pill air">${full.length} РЕЙСОВ · ${training.length} ТРЕНИРОВОК</span></div>
     <div class="careerHero">
-      <div class="top"><div><div class="rank">${ranks[Math.min(lvl-1,ranks.length-1)]}</div><div class="xpBig">${num(xp)}<small>XP</small></div></div>
-        <span class="lvlPill">УРОВЕНЬ ${lvl}</span></div>
+      <div class="top"><div><div class="rank">${rank[0]}</div><div class="xpBig">${num(xp)}<small>XP</small></div></div><span class="lvlPill">УРОВЕНЬ ${lvl}</span></div>
       <div class="xpTrack"><div style="width:${(into/per*100).toFixed(1)}%"></div></div>
-      <div class="hint" style="margin-top:8px">${into} / ${per} XP · до уровня ${lvl+1} осталось ${per-into} XP</div>
+      <div class="hint" style="margin-top:8px">${into} / ${per} XP · до следующего уровня ${per-into} XP${next?' · следующее звание: '+next[0]:''}</div>
     </div>
     <div class="grid" style="margin-top:12px;max-width:1400px">
-      <div class="tile"><div class="l">Полётов</div><div class="v">${list.length}</div></div>
-      <div class="tile"><div class="l">Налёт</div><div class="v" style="font-size:20px">${fmtDur(secs)}</div></div>
-      <div class="tile"><div class="l">Дистанция</div><div class="v">${U.dist(nm)}<span class="u">${U.distU()}</span></div></div>
-      <div class="tile"><div class="l">Мягких посадок</div><div class="v">${soft}</div></div>
+      <div class="tile"><div class="l">Полноценных рейсов</div><div class="v">${full.length}</div></div>
+      <div class="tile"><div class="l">Тренировочных посадок</div><div class="v">${training.length}</div></div>
+      <div class="tile"><div class="l">Налёт по рейсам</div><div class="v" style="font-size:20px">${fmtDur(secs)}</div></div>
+      <div class="tile"><div class="l">Дистанция по рейсам</div><div class="v">${U.dist(nm)}<span class="u">${U.distU()}</span></div></div>
     </div>
-    <div class="card"><h3>Достижения <span>${done} / ${ach.length}</span></h3><div class="achGrid">
-      ${ach.map(a=>{const ok=a.cur>=a.max,pc=Math.min(100,a.cur/a.max*100);return `<div class="achCard${ok?' done':''}"><div class="t"><span>${a.i} ${a.n}</span>${ok?'<em>✓ получено</em>':''}</div><div class="hint">${a.d}</div><div class="bar"><div style="width:${pc.toFixed(1)}%"></div></div><div class="pr">${a.fmt(Math.min(a.cur,a.max))} / ${num(a.max)}</div></div>`;}).join('')}
-    </div></div>
+    <div class="card">
+      <div class="pageTop" style="margin-bottom:12px"><div><h3>Достижения</h3><p>${done} из ${ach.length} получено · ${ach.length-done} впереди</p></div><span class="pill air">${Math.round(done/ach.length*100)}%</span></div>
+      ${nearest?`<div class="careerHero" style="padding:13px 16px;margin-bottom:14px"><b>Ближайшая цель: ${nearest.n}</b><div class="hint">${nearest.d} · ${fmt(nearest)} / ${num(nearest.max)}</div><div class="xpTrack"><div style="width:${Math.min(100,nearest.cur/nearest.max*100).toFixed(1)}%"></div></div></div>`:''}
+      <div class="achFilters"><button type="button" data-ach-filter="all" class="active">Все</button><button type="button" data-ach-filter="progress">В процессе</button><button type="button" data-ach-filter="done">Получены</button></div>
+      <div class="achGrid" id="xpftAchievementsGrid"></div>
+      <div class="achPager"><button type="button" id="xpftAchPrev">← Назад</button><span id="xpftAchPageLabel"></span><button type="button" id="xpftAchNext">Вперёд →</button></div>
+    </div>
     <div class="card"><h3>История начислений</h3>
-      ${rows.length?rows.map(({f,x})=>`<div class="xpRow" data-fid="${esc(f.id)}"><div><div class="rt">${esc(apt(f.dep))} → ${esc(apt(f.arr))} <span class="hint">· ${fmtDate(f.start)}</span></div><div class="bd">${x.parts.map(p=>`${esc(p.k)} +${p.v}`).join(' · ')}</div></div><div class="xpPl">+${x.total} XP</div></div>`).join(''):'<div class="hint">Пока нет начислений. Здесь будут отображаться награды за полёты.</div>'}
+      ${rows.length?rows.slice().reverse().map(({f,x})=>`<div class="xpRow" data-fid="${esc(f.id)}"><div><div class="rt">${esc(apt(f.dep)||'Аэропорт не определён')} → ${esc(apt(f.arr)||'не указан')} <span class="hint">· ${fmtDate(f.start)}</span></div><div class="bd">${x.parts.map(p=>`${esc(p.k)} +${p.v}`).join(' · ')}</div></div><div class="xpPl">+${x.total} XP</div></div>`).join(''):'<div class="hint">Пока нет начислений.</div>'}
     </div>
-    <div class="hint" style="padding:8px 2px">Формула: 100 XP за вылет, 1 XP за 2 NM, бонус за посадку (идеальная +100, мягкая +60, нормальная +30, остальные +10).</div>`;
+    <div class="hint" style="padding:8px 2px">Полный рейс: 100 XP за вылет + 0,5 XP за NM + бонус за посадку. Неполный маршрут или посадка в том же аэропорту: 10 XP за тренировку. Запись без определённых аэропортов: 0 XP.</div>`;
+  let filter='all',page=0;const pageSize=6,grid=$('xpftAchievementsGrid');
+  function drawAchievements(){
+    const filtered=ach.filter(a=>filter==='done'?a.cur>=a.max:filter==='progress'?a.cur<a.max:true);
+    const pages=Math.max(1,Math.ceil(filtered.length/pageSize));page=Math.max(0,Math.min(page,pages-1));
+    const slice=filtered.slice(page*pageSize,(page+1)*pageSize);
+    grid.innerHTML=slice.map(a=>{const ok=a.cur>=a.max,pc=Math.min(100,a.cur/a.max*100);return `<div class="achCard${ok?' done':''}"><div class="t"><span>${a.i} ${a.n}</span>${ok?'<em>✓ получено</em>':''}</div><div class="hint">${a.d}</div><div class="bar"><div style="width:${pc.toFixed(1)}%"></div></div><div class="pr">${fmt(a)} / ${num(a.max)}</div></div>`;}).join('')||'<div class="hint">В этой категории пока нет достижений.</div>';
+    $('xpftAchPageLabel').textContent=(page+1)+' / '+pages+' · '+filtered.length+' достижений';
+    $('xpftAchPrev').disabled=page===0;$('xpftAchNext').disabled=page>=pages-1;
+  }
+  root.querySelectorAll('[data-ach-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.achFilter;page=0;root.querySelectorAll('[data-ach-filter]').forEach(x=>x.classList.toggle('active',x===b));drawAchievements();});
+  $('xpftAchPrev').onclick=()=>{page--;drawAchievements();};
+  $('xpftAchNext').onclick=()=>{page++;drawAchievements();};
+  drawAchievements();
   root.querySelectorAll('.xpRow').forEach(r=>r.onclick=()=>showFlight(r.dataset.fid));
 }
 async function refreshCareer(){
