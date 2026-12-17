@@ -3150,7 +3150,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     root.innerHTML=snap.docs.map(doc=>{
       const f=doc.data();
       const img=f.avatarUrl?'<div class="xpftAvatar" style="background-image:url('+safe(f.avatarUrl)+')"></div>':'<div class="xpftAvatar">✈</div>';
-      return '<div class="xpftFriendCard">'+img+'<div class="xpftFriendInfo"><b>'+safe(f.displayName||"Pilot")+'</b><small>'+safe(f.email||"")+'</small></div></div>';
+      return '<div class="xpftFriendCard">'+img+'<div class="xpftFriendInfo"><b>'+safe(f.displayName||"Pilot")+'</b><small>'+safe(f.pilotId||"")+'</small></div></div>';
     }).join("");
   }
   function setSignedIn(user){
@@ -3209,7 +3209,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
   el("xpftAddFriendBtn").addEventListener("click",async()=>{
     if(!currentUser)return;
     const pilotId=el("xpftFriendId").value.trim().toUpperCase();
-    if(!/^XP-[A-Z0-9]{8}$/.test(pilotId)){message("xpftFriendsMessage","Введи корректный Pilot ID вида XP-A1B2C3D4.",true);return;}
+    if(!/^XP-(?:[A-Z0-9]{8}|7777777)$/.test(pilotId)){message("xpftFriendsMessage","Введи корректный Pilot ID вида XP-A1B2C3D4.",true);return;}
     if(pilotId===el("xpftPilotId").value){message("xpftFriendsMessage","Это твой собственный Pilot ID.",true);return;}
     message("xpftFriendsMessage","Ищу пилота…");
     try{
