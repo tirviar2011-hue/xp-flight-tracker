@@ -3943,5 +3943,39 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   update();
 })();
 </script>
+
+<script id="xpftNavigationRecovery">
+/* Navigation recovery: keep tab switching independent from the main app initializer. */
+(function(){
+  function navigate(key){
+    if(!key)return;
+    document.querySelectorAll('#contentArea > .tab').forEach(function(panel){
+      panel.classList.toggle('active',panel.id==='tab-'+key);
+    });
+    var map=document.getElementById('mapScreen');
+    if(map)map.classList.toggle('active',key==='map');
+    document.querySelectorAll('nav button[data-tab]').forEach(function(button){
+      var active=button.dataset.tab===key;
+      button.classList.toggle('active',active);
+      if(active)button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    });
+    try{
+      if(key==='log'&&typeof window.loadFlights==='function')window.loadFlights();
+      if(key==='fleet'&&typeof window.renderFleetCards==='function')window.renderFleetCards();
+      if(key==='xp'&&typeof window.refreshCareer==='function'&&window.__xpftReady)window.refreshCareer();
+      if(key==='map'&&window.map&&typeof window.map.invalidateSize==='function')setTimeout(function(){window.map.invalidateSize();},100);
+    }catch(error){console.warn('XPFT navigation follow-up:',error);}
+  }
+  document.addEventListener('click',function(event){
+    var button=event.target&&event.target.closest?event.target.closest('nav button[data-tab]'):null;
+    if(!button)return;
+    event.preventDefault();
+    navigate(button.dataset.tab);
+  },true);
+  window.xpftSafeNavigate=navigate;
+  navigate('dashboard');
+})();
+</script>
 </body>
 </html>
