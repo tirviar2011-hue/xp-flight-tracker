@@ -2639,7 +2639,7 @@ function renderCareer(list){
     {i:'✦',n:'Ювелирная посадка',d:'Выполнить 50 мягких посадок до 180 fpm',cur:soft,max:50},
     {i:'⏱',n:'Дальний перелёт',d:'Выполнить рейс продолжительностью от 6 часов',cur:full.some(r=>(Number(r.f.airborne_s)||0)>=21600)?1:0,max:1},
     {i:'🛬',n:'Тренировочная программа',d:'Выполнить 10 тренировочных посадок',cur:training.length,max:10},
-    {i:'🛩',n:'Собственный парк',d:'Добавить в парк 3 самолёта',cur:safeJSON('xpft_local_fleet',[]).length,max:3},
+    {i:'🛩',n:'Собственный парк',d:'Добавить в парк 3 самолёта',cur:(()=>{try{const v=JSON.parse(localStorage.getItem('xpft_local_fleet')||'[]');return Array.isArray(v)?v.length:0;}catch(e){return 0;}})(),max:3},
     {i:'✧',n:'Карьерный рост',d:'Набрать 10 000 XP',cur:xp,max:10000}
   ];
   const done=ach.filter(a=>a.cur>=a.max).length;
