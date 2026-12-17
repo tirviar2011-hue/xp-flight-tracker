@@ -691,6 +691,13 @@ button{border-radius:9px}
 <div class="xd-section"><div class="xd-sectionhead"><h3>Карьерный прогресс</h3><span>PILOT STATUS</span></div><div class="xd-kicker">ТВОЯ КАРЬЕРА</div><h2 style="margin:10px 0;font-size:24px">Пилот XP</h2><div class="xd-progress"><span></span></div><p class="xd-note">Открывай раздел «XP · Карьера», чтобы посмотреть свой уровень, достижения и прогресс.</p><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=xp]').click()">Моя карьера ↗</button><button onclick="document.querySelector('nav button[data-tab=profile]').click()">Pilot Center</button></div></div></div></div></section>
     <section class="tab" id="tab-settings">
       <div class="pageTop"><div><h2>Settings</h2><p>Customize your personal flight tracker</p></div><span class="pill air">LOCAL PREFERENCES</span></div>
+      <div class="card xpftBridgeDiagnostics" id="xpftBridgeDiagnostics">
+        <h3><span>🔌 X-Plane Bridge · Диагностика подключения</span><span class="pill gnd" id="xpftBridgeBadge">НЕ ПРОВЕРЕН</span></h3>
+        <p class="hint">Проверка локального XPFT Bridge на этом Mac. Запусти X-Plane 12 и установленный плагин, затем нажми кнопку. Проверяется тот же локальный API, который использует трекер.</p>
+        <div class="settingRow"><div><b>Локальный API</b><div class="hint" id="xpftBridgeEndpoint">http://127.0.0.1:49092/telemetry</div></div><button type="button" class="settingAction" id="xpftBridgeTest">Проверить соединение</button></div>
+        <div class="xpftBridgeResult hint" id="xpftBridgeResult" role="status" aria-live="polite">Ожидает проверки.</div>
+        <div class="hint" style="margin-top:8px">Важно: открой сайт в Google Chrome. Если локальный адрес не отвечает, проверь установку XPFT Bridge в папке X-Plane 12/Resources/plugins и наличие плагина в Plugin Admin.</div>
+      </div>
       <div class="settingsGrid">
         <div class="card settingsCard"><h3>Language / Язык</h3><p class="hint">Interface language · Sprache · 界面语言</p><div class="settingRow"><div><b>Interface language</b><div class="hint">Русский · English · Deutsch · 中文</div></div><select id="xpftLanguage" class="settingAction" style="min-width:150px;background:var(--bg);color:var(--text);border-color:var(--line)"><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option><option value="zh">中文</option></select></div><div style="margin-top:12px"><label for="xpftMapKey"><b>Map language key (Tracestrack)</b></label><input id="xpftMapKey" type="password" autocomplete="off" placeholder="API key — optional" style="display:block;width:100%;margin-top:6px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"><p class="hint">For city labels in the selected language on the map background. OSM raster tiles cannot switch language by themselves. The default vector map switches label language by itself, no key needed. The Tracestrack key below only affects the old raster layers.</p></div></div>
         <div class="card settingsCard"><h3>Публикация и голос</h3><p class="hint">Карточку рейса можно отправлять в Telegram и Discord, а посадку озвучивать.</p>
@@ -727,7 +734,7 @@ button{border-radius:9px}
       </div>
       <div class="card">
         <h3>XP Flight Tracker Plugin · macOS ARM64</h3>
-        <p class="hint">Плагин для X-Plane 12 на Mac M2 будет передавать телеметрию симулятора в Flight Tracker. Следующий этап — сборка бинарного плагина и локального канала связи.</p>
+        <p class="hint">XPFT Bridge для macOS передаёт телеметрию X-Plane 12 в Flight Tracker через локальный API. Для работы требуется установленный и запущенный плагин на этом компьютере.</p>
         <div class="settingRow"><div><b>Подключение к симулятору</b><div class="hint">Plugin status</div></div><span class="pill gnd">Не подключён</span></div>
       </div>
     </section>
@@ -3034,5 +3041,38 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #side nav button[data-tab="weather"]::before{content:"☁";color:var(--accent)}
 #xpftTakeoffDisclosure .xpftTakeoffNotes{display:none!important}
 #xpftTakeoffDisclosure .xpftTakeoffEnvironment{margin-bottom:8px}
-</style></body>
+</style>
+<style id="xpftBridgeDiagnosticsStyles">
+.xpftBridgeDiagnostics{margin:0 0 14px}
+.xpftBridgeDiagnostics .settingRow{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.xpftBridgeResult{margin-top:10px;padding:11px 13px;border:1px solid var(--line);border-radius:9px;background:var(--bg);line-height:1.55;overflow-wrap:anywhere}
+.xpftBridgeResult.ok{border-color:rgba(61,220,151,.45);color:var(--good)}
+.xpftBridgeResult.fail{border-color:rgba(255,107,107,.45);color:var(--bad)}
+#xpftBridgeBadge.ok{background:rgba(61,220,151,.15);color:var(--good)}
+#xpftBridgeBadge.fail{background:rgba(255,107,107,.15);color:var(--bad)}
+#xpftBridgeTest:disabled{opacity:.6;cursor:wait}
+</style>
+<script id="xpftBridgeDiagnosticsScript">
+(function(){
+ const b=document.getElementById('xpftBridgeTest'),out=document.getElementById('xpftBridgeResult'),badge=document.getElementById('xpftBridgeBadge');
+ if(!b||!out||!badge||b.dataset.ready)return;b.dataset.ready='1';
+ b.addEventListener('click',async function(){
+  b.disabled=true;b.textContent='Проверяем…';out.className='xpftBridgeResult hint';out.textContent='Отправляем запрос к локальному API…';badge.className='pill gnd';badge.textContent='ПРОВЕРКА';
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+  try{
+   const response=await fetch('http://127.0.0.1:49092/telemetry',{method:'GET',cache:'no-store',signal:controller.signal});
+   const body=await response.text();
+   if(!response.ok)throw new Error('HTTP '+response.status+' '+response.statusText);
+   let detail='API ответил успешно (HTTP '+response.status+').';
+   try{const data=JSON.parse(body);detail+=' Получены данные телеметрии: '+Object.keys(data).slice(0,8).join(', ')+(Object.keys(data).length>8?'…':'')+'.';}catch(e){detail+=' Ответ получен, но это не JSON.';}
+   out.className='xpftBridgeResult ok';out.textContent='✓ Bridge доступен. '+detail;badge.className='pill ok';badge.textContent='ПОДКЛЮЧЁН';
+  }catch(e){
+   let msg=e.name==='AbortError'?'Тайм-аут: локальный API не ответил за 5 секунд.':'Не удалось прочитать локальный API.';
+   if(e instanceof TypeError)msg+=' Браузер не получил доступ к адресу: проверь, что открыт Chrome, X-Plane запущен, Bridge установлен и разрешает запросы с сайта.';
+   else if(e.message)msg+=' '+e.message;
+   out.className='xpftBridgeResult fail';out.textContent='✕ '+msg;badge.className='pill fail';badge.textContent='НЕТ СВЯЗИ';
+  }finally{clearTimeout(timer);b.disabled=false;b.textContent='Проверить соединение';}
+ });
+})();
+</script></body>
 </html>
