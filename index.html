@@ -1456,8 +1456,11 @@ function directRecorderSample(s){
           gs:Number(ref.gs)||0,pitch:Number(ref.pitch)||0,roll:Number(ref.roll)||0,airport:xpftNearestApt(touch.lat,touch.lon,12),
           bounces:0,trace,score:null,direct:true,vsSource:vsVals.length?'raw-local-vertical-velocity':'unavailable',gSource:gValues.length?'sampled-peak-around-contact':'unavailable'};
         if(pl){
-          if(Number.isFinite(Number(pl.vs_fpm)))landing.vs=Number(pl.vs_fpm);
-          if(Number.isFinite(Number(pl.peak_g)))landing.g=Number(pl.peak_g);
+          // Bridge may explicitly return null when touchdown VS/G was not sampled.
+          // Number(null) is 0 in JavaScript, so never treat null/empty as a real measurement.
+          const bridgeVs=pl.vs_fpm,bridgeG=pl.peak_g;
+          if(bridgeVs!==null&&bridgeVs!==undefined&&bridgeVs!==''&&Number.isFinite(Number(bridgeVs)))landing.vs=Number(bridgeVs);
+          if(bridgeG!==null&&bridgeG!==undefined&&bridgeG!==''&&Number.isFinite(Number(bridgeG)))landing.g=Number(bridgeG);
           if(Number(pl.speed_kt)>0)landing.gs=Number(pl.speed_kt);
           if(Number.isFinite(Number(pl.pitch)))landing.pitch=Number(pl.pitch);
           if(Number.isFinite(Number(pl.roll)))landing.roll=Number(pl.roll);
@@ -1465,7 +1468,8 @@ function directRecorderSample(s){
           if(Array.isArray(pl.trace)&&pl.trace.length>1)landing.trace=pl.trace;
           if(Array.isArray(pl.gates)&&pl.gates.length)landing.gates=pl.gates;
           if(Number.isFinite(Number(pl.wind_kt)))landing.wind={kt:Number(pl.wind_kt),dir:Number(pl.wind_dir)||0,head:Number(pl.headwind_kt)||0,cross:Number(pl.crosswind_kt)||0};
-          landing.vsSource='xpft-bridge-plugin';landing.gSource='xpft-bridge-plugin';
+          if(bridgeVs!==null&&bridgeVs!==undefined&&bridgeVs!==''&&Number.isFinite(Number(bridgeVs)))landing.vsSource='xpft-bridge-plugin';
+          if(bridgeG!==null&&bridgeG!==undefined&&bridgeG!==''&&Number.isFinite(Number(bridgeG)))landing.gSource='xpft-bridge-plugin';
         }
         landing.score=xpftLandingScore(landing).score;
         fl.landings.push(landing);directLastLanding=landing;directLastLandTs=Date.now();
