@@ -180,7 +180,7 @@
   }
   function renderNotamBlock(a) {
     const code=airportCode(a);const us=(a.country||'').toUpperCase()==='US';
-    if(us)return '<div class="xpftNotamBlock"><div><b>NOTAM · FAA</b><small>Официальный портал FAA для аэропортов США. Внутренний worldwide NOTAM-feed не подключён — показывать фиктивную сводку нельзя.</small></div><a class="settingAction" href="'+FAA_NOTAM_URL+'" target="_blank" rel="noopener">Открыть FAA NOTAM Search ↗</a><button class="settingAction xpftCopyCode" data-copy="'+esc(code)+'">Скопировать '+esc(code)+'</button></div>';
+    if(us)return '<div class="xpftNotamBlock"><div><b>NOTAM · FAA</b><small>Официальный поиск FAA. Автоматическая сводка в сайте не подключена: доступ к API нового FAA NOTAM Management Service выдаётся по запросу.</small></div><a class="settingAction" href="'+FAA_NOTAM_URL+'" target="_blank" rel="noopener">Открыть FAA NOTAM Search ↗</a><a class="settingAction" href="https://nms.aim.faa.gov/" target="_blank" rel="noopener">FAA NMS / API access ↗</a><button class="settingAction xpftCopyCode" data-copy="'+esc(code)+'">Скопировать '+esc(code)+'</button></div>';
     return '<div class="xpftNotamBlock"><div><b>NOTAM · проверка публикаций государства</b><small>Автоматическая NOTAM-лента в сайт не подключена. EUROCONTROL EAD Basic даёт бесплатный, но ограниченный публичный просмотр после регистрации; доступность национальных серий зависит от государства.</small></div><a class="settingAction" href="https://www.eurocontrol.int/service/european-ais-database" target="_blank" rel="noopener">EUROCONTROL EAD / EAD Basic ↗</a></div>';
   }
   function renderBriefing(a,runways,weatherData) {
