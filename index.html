@@ -146,6 +146,28 @@
   #tab-log .stats { grid-template-columns:repeat(4,minmax(0,1fr)); }
   #tab-live .card, #tab-log .card, #tab-xp .card { max-width:1400px; }
   .navGroup { padding:10px 14px 4px; color:#5e7393; font-size:10px; letter-spacing:1.2px; text-transform:uppercase; }
+  #side nav { overflow-y:auto; align-items:stretch; }
+  .navSection { border:1px solid rgba(108,132,165,.12); border-radius:11px; background:rgba(255,255,255,.018); padding:4px; }
+  .navSection summary { list-style:none; cursor:pointer; padding:9px 10px; color:#8094b2; font-size:10px; font-weight:800; letter-spacing:1.15px; text-transform:uppercase; display:flex; align-items:center; justify-content:space-between; }
+  .navSection summary::-webkit-details-marker { display:none; }
+  .navSection summary::after { content:"⌄"; color:#5e7393; font-size:13px; transition:transform .18s; }
+  .navSection:not([open]) summary::after { transform:rotate(-90deg); }
+  .navSection button { margin:2px 0; padding:9px 11px 9px 15px; font-size:12px; border-radius:8px; }
+  .navSection button::before { width:18px; font-size:14px; }
+  .navSection button.active { box-shadow:inset 2px 0 var(--accent); }
+  .chartsHub { padding:18px; }
+  .chartsIntro { display:flex; flex-direction:column; gap:5px; margin-bottom:14px; }
+  .chartsIntro b { font-size:15px; }
+  .chartsIntro span,.chartsLocal span { color:var(--muted); font-size:12px; line-height:1.5; }
+  .chartsEmbedded { height:min(68vh,760px); min-height:520px; border:1px solid var(--line); border-radius:11px; overflow:hidden; background:#fff; }
+  .chartsEmbedded iframe { width:100%; height:100%; border:0; background:#fff; }
+  .chartsLocal { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; border-top:1px solid var(--line); margin-top:16px; padding-top:15px; }
+  .chartsLocal > div { display:flex; flex-direction:column; gap:4px; }
+  .chartsFileLabel { white-space:nowrap; }
+  .chartsPdfViewer { display:block; width:100%; height: min(75vh,850px); border:1px solid var(--line); border-radius:10px; margin-top:12px; background:#fff; }
+  .chartsCoverageNote { color:var(--muted); font-size:11px; line-height:1.55; margin-top:14px; padding:12px; border-radius:9px; background:rgba(255,184,77,.06); border:1px solid rgba(255,184,77,.16); }
+  @media(max-width:700px){ #side nav { display:flex !important; } .chartsEmbedded { min-height:460px; height:65vh; } .navSection button { padding:8px; } }
+
   nav button[data-tab="map"]::before { content:"⌖"; }
   nav button[data-tab="settings"]::before { content:"⚙"; }
   nav button[data-tab="fleet"]::before { content:"✈"; }
@@ -854,23 +876,27 @@ button{border-radius:9px}
       <span id="status">ожидание X-Plane…</span>
     </header>
     <nav aria-label="Основная навигация">
-      <div class="navGroup">Обзор</div>
-      <button data-tab="dashboard" class="active">Главная</button>
-      <button data-tab="map">Карта</button>
-      <div class="navGroup">Планирование и полёт</div>
-      <button data-tab="simbrief">SimBrief Plan</button>
-      <button data-tab="weather">Briefing Center</button>
-      <button data-tab="live">Текущий полёт</button>
-      <button data-tab="log">Журнал полётов</button>
-      <button data-tab="fleet">Мой парк</button>
-      <button data-tab="flightboard">Табло рейсов</button>
-      <button data-tab="charts">Charts</button>
-      <div class="navGroup">Пилот</div>
-      <button data-tab="xp">XP · Карьера</button>
-      <button data-tab="profile">Pilot Center</button>
-      <div class="navGroup">Система</div>
-      <button data-tab="settings">Настройки</button>
-      <button data-tab="navdata">Navdata Center</button>
+      <details class="navSection" open><summary>Обзор</summary>
+        <button data-tab="dashboard" class="active">Главная</button>
+        <button data-tab="map">Карта</button>
+      </details>
+      <details class="navSection" open><summary>Полёт и планирование</summary>
+        <button data-tab="simbrief">SimBrief Plan</button>
+        <button data-tab="weather">Briefing Center</button>
+        <button data-tab="live">Текущий полёт</button>
+        <button data-tab="log">Журнал полётов</button>
+        <button data-tab="fleet">Мой парк</button>
+        <button data-tab="flightboard">Табло рейсов</button>
+        <button data-tab="charts">Чарты</button>
+      </details>
+      <details class="navSection" open><summary>Пилот</summary>
+        <button data-tab="xp">XP · Карьера</button>
+        <button data-tab="profile">Pilot Center</button>
+      </details>
+      <details class="navSection" open><summary>Система</summary>
+        <button data-tab="settings">Настройки</button>
+        <button data-tab="navdata">Navdata Center</button>
+      </details>
     </nav>
 
     <section class="tab" id="tab-live">
@@ -1074,7 +1100,23 @@ button{border-radius:9px}
 </section>
 <section class="tab" id="tab-flightboard"><iframe id="flightBoardFrame" title="Табло рейсов" style="width:100%;height:100%;border:0;background:transparent;border-radius:10px"></iframe></section>
   
-<section class="tab" id="tab-charts"><div class="pageTop"><div><h2>Charts · Worldwide source hub</h2><p>Switching away from dead CAIGA/VATRUS PDF paths. Source directories and providers.</p></div><span class="pill air">CHART SOURCES</span></div><div class="card chartsHub"><div class="chartsSearch"><input id="xpftChartsICAO" maxlength="4" value="USSS" placeholder="ICAO code"><button id="xpftChartsLaunch" class="settingAction">Open airport sources ↗</button></div><div class="chartProviderGrid"><a class="chartProvider" href="https://www.aero-atlas.net/" target="_blank" rel="noopener"><b>AeroAtlas</b><span>Worldwide airport chart directory · source/cycle indications · official AIP links</span><em>Open AeroAtlas ↗</em></a><a class="chartProvider" id="xpftSkyVectorLink" href="https://skyvector.com/airport/USSS" target="_blank" rel="noopener"><b>SkyVector</b><span>Airport lookup and aviation charts / airport information</span><em>Open airport ↗</em></a><a class="chartProvider" href="https://www.chartfox.org/" target="_blank" rel="noopener"><b>ChartFox</b><span>Community chart library (some content may require account)</span><em>Open ChartFox ↗</em></a><a class="chartProvider" href="https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp" target="_blank" rel="noopener"><b>FAA Terminal Procedures</b><span>Official US procedures and charts, by airport</span><em>Open FAA ↗</em></a></div><div class="chartsWarning">Старые ссылки VATRUS/CAIGA удалены из встроенного просмотра, поскольку исходные PDF-пути отвечали 404. Сторонние каталоги могут иметь собственные ограничения и покрытие; доступность для USSS/UUEE проверяй на странице источника. Используй только для симулятора.</div></div></section><section class="tab" id="tab-profile">
+<section class="tab" id="tab-charts">
+  <div class="pageTop"><div><h2>Чарты</h2><p>Поиск и просмотр схем аэропортов в рабочей области XP Flight Tracker.</p></div><span class="pill air">CHART VIEWER</span></div>
+  <div class="card chartsHub">
+    <div class="chartsIntro"><b>Официальные схемы FAA</b><span>США, Аляска, Гавайи, Пуэрто-Рико и территории США. Выпуски d-TPP обновляются каждые 28 дней.</span></div>
+    <div class="chartsEmbedded">
+      <iframe id="xpftFaaChartsFrame" title="Встроенный поиск и просмотр FAA Charts" src="https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp/search/" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <div class="chartsLocal">
+      <div><b>Локальный просмотр PDF</b><span>Открой уже скачанную схему — она отобразится здесь, без перехода на другой сайт.</span></div>
+      <label class="settingAction chartsFileLabel" for="xpftChartPdf">Открыть PDF-чарт</label>
+      <input id="xpftChartPdf" type="file" accept="application/pdf,.pdf" hidden>
+    </div>
+    <div id="xpftChartPdfName" class="hint">Файл не выбран.</div>
+    <iframe id="xpftChartPdfViewer" class="chartsPdfViewer" title="Просмотр выбранной PDF-схемы" hidden></iframe>
+    <div class="chartsCoverageNote">Для USSS, UUEE и других аэропортов за пределами покрытия FAA американские PDF-схемы не существуют. Чтобы показывать там реальные чарты внутри этого окна, нужен отдельный официальный источник данных с разрешённым встраиванием/просмотром; старые VATRUS и CAIGA не используются.</div>
+  </div>
+</section><section class="tab" id="tab-profile">
     <div class="pageTop"><div><h2>Pilot Center</h2><p>Профиль, друзья и сообщество пилотов в одном месте</p></div><span class="pill air">PILOT CENTER</span></div><div class="xpftCenterTabs"><button type="button" class="settingAction active" data-center-pane="profile">Мой профиль</button><button type="button" class="settingAction" data-center-pane="friends">Друзья</button></div>
     <div class="card xpftAuthCard" id="xpftAuthCard">
       <h3>Вход / Регистрация</h3>
@@ -1214,6 +1256,18 @@ const mapScreen=document.getElementById('mapScreen');
 const tabButtons=[...document.querySelectorAll('nav button[data-tab]')];
 function activateScreen(key){tabButtons.forEach(b=>b.classList.toggle('active',b.dataset.tab===key));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+key));mapScreen.classList.toggle('active',key==='map');if(key==='log'){loadFlights();setTimeout(()=>{if(historyMap)historyMap.invalidateSize();},100);}if(key==='fleet')renderFleetCards();if(key==='xp'&&window.__xpftReady)refreshCareer();if(key==='live'&&window.__xpftReady)ldKey=null;if(key==='map')setTimeout(()=>map.invalidateSize(),80);}
 tabButtons.forEach(b=>b.onclick=()=>activateScreen(b.dataset.tab));activateScreen('dashboard');
+const chartPdfInput=document.getElementById('xpftChartPdf');
+const chartPdfViewer=document.getElementById('xpftChartPdfViewer');
+let chartPdfUrl=null;
+if(chartPdfInput) chartPdfInput.addEventListener('change',()=>{
+  const file=chartPdfInput.files&&chartPdfInput.files[0];
+  if(!file)return;
+  if(chartPdfUrl)URL.revokeObjectURL(chartPdfUrl);
+  chartPdfUrl=URL.createObjectURL(file);
+  chartPdfViewer.src=chartPdfUrl;chartPdfViewer.hidden=false;
+  document.getElementById('xpftChartPdfName').textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' MB';
+});
+
 
 const $ = id => document.getElementById(id);
 const num = n => Number(n).toLocaleString('ru-RU');
@@ -2354,8 +2408,8 @@ const originalLoadFlights=loadFlights;loadFlights=async function(){try{await ori
 
 // XPFT four-language UI localization. The user's choice is stored locally.
 const XPFT_I18N={
- ru:{'Workspace':'Рабочая область','Overview':'Обзор','Planning & Flight':'Планирование и полёт','Map':'Карта','Home':'Главная','SimBrief Plan':'План SimBrief','Briefing Center':'Центр брифинга','Live Flight':'Текущий полёт','Flight Journal':'Журнал полётов','Flight Board':'Табло рейсов','Charts':'Карты','Pilot':'Пилот','XP · Карьера':'XP · Карьера','Pilot Center':'Центр пилота','System':'Система','Settings':'Настройки','Navdata Center':'Центр навигационных данных','Flight':'Полёт','Сейчас':'Сейчас','Flights':'Полёты','My Fleet':'Мой парк','Appearance':'Внешний вид','Choose the look of your workspace.':'Настройте внешний вид рабочего пространства.','Theme':'Тема','Dark':'Тёмная','Light':'Светлая','Accent color':'Цвет акцента','Units':'Единицы измерения','Measurement system':'Система измерения','Altitude, speed and distance':'Высота, скорость и расстояние','Imperial':'Имперская','Metric':'Метрическая','Data & privacy':'Данные и конфиденциальность','Reset preferences':'Сбросить настройки','Reset':'Сброс','Language / Язык':'Язык','Interface language':'Язык интерфейса','FLIGHT TIME':'ВРЕМЯ ПОЛЁТА','DISTANCE':'ДИСТАНЦИЯ','MAX ALTITUDE':'МАКС. ВЫСОТА','MAX SPEED':'МАКС. СКОРОСТЬ','LANDINGS':'ПОСАДКИ','LAST TOUCHDOWN':'ПОСЛЕДНЕЕ КАСАНИЕ','Simulator':'Симулятор','Phase':'Этап','Altitude':'Высота','Ground speed':'Путевая скорость','Vertical speed':'Вертикальная скорость','Heading':'Курс','Fuel':'Топливо','G-force':'Перегрузка','Dubai':'Дубай','Moscow':'Москва','London':'Лондон','Frankfurt':'Франкфурт','Beijing':'Пекин','Shanghai':'Шанхай','New York':'Нью-Йорк','Tokyo':'Токио','Istanbul':'Стамбул','Doha':'Доха','Singapore':'Сингапур','Paris':'Париж','Los Angeles':'Лос-Анджелес','Rome':'Рим','Madrid':'Мадрид','Amsterdam':'Амстердам','Vienna':'Вена','Zurich':'Цюрих','Hong Kong':'Гонконг','Seoul':'Сеул'},
- en:{'Обзор':'Overview','Планирование и полёт':'Planning & Flight','Главная':'Home','Карта':'Map','План SimBrief':'SimBrief Plan','Центр брифинга':'Briefing Center','Текущий полёт':'Live Flight','Журнал полётов':'Flight Journal','Мой парк':'My Fleet','Табло рейсов':'Flight Board','Карты':'Charts','Пилот':'Pilot','Центр пилота':'Pilot Center','Система':'System','Настройки':'Settings','Центр навигационных данных':'Navdata Center','Workspace':'Workspace','Overview':'Overview','Planning & Flight':'Planning & Flight','Map':'Map','Home':'Home','SimBrief Plan':'SimBrief Plan','Briefing Center':'Briefing Center','Live Flight':'Live Flight','Flight Journal':'Flight Journal','Flight Board':'Flight Board','Charts':'Charts','Pilot':'Pilot','XP · Карьера':'XP · Career','Pilot Center':'Pilot Center','System':'System','Settings':'Settings','Navdata Center':'Navdata Center','Flight':'Flight','Сейчас':'Live','Flights':'Flights','My Fleet':'My Fleet','Appearance':'Appearance','Choose the look of your workspace.':'Choose the look of your workspace.','Theme':'Theme','Dark':'Dark','Light':'Light','Accent color':'Accent color','Units':'Units','Measurement system':'Measurement system','Altitude, speed and distance':'Altitude, speed and distance','Imperial':'Imperial','Metric':'Metric','Data & privacy':'Data & privacy','Reset preferences':'Reset preferences','Reset':'Reset','Language / Язык':'Language','Interface language':'Interface language','FLIGHT TIME':'FLIGHT TIME','DISTANCE':'DISTANCE','MAX ALTITUDE':'MAX ALTITUDE','MAX SPEED':'MAX SPEED','LANDINGS':'LANDINGS','LAST TOUCHDOWN':'LAST TOUCHDOWN','Simulator':'Simulator','Phase':'Phase','Altitude':'Altitude','Ground speed':'Ground speed','Vertical speed':'Vertical speed','Heading':'Heading','Fuel':'Fuel','G-force':'G-force'},
+ ru:{'Workspace':'Рабочая область','Overview':'Обзор','Planning & Flight':'Планирование и полёт','Map':'Карта','Home':'Главная','SimBrief Plan':'План SimBrief','Briefing Center':'Центр брифинга','Live Flight':'Текущий полёт','Flight Journal':'Журнал полётов','Flight Board':'Табло рейсов','Charts':'Чарты','Pilot':'Пилот','XP · Карьера':'XP · Карьера','Pilot Center':'Центр пилота','System':'Система','Settings':'Настройки','Navdata Center':'Центр навигационных данных','Flight':'Полёт','Сейчас':'Сейчас','Flights':'Полёты','My Fleet':'Мой парк','Appearance':'Внешний вид','Choose the look of your workspace.':'Настройте внешний вид рабочего пространства.','Theme':'Тема','Dark':'Тёмная','Light':'Светлая','Accent color':'Цвет акцента','Units':'Единицы измерения','Measurement system':'Система измерения','Altitude, speed and distance':'Высота, скорость и расстояние','Imperial':'Имперская','Metric':'Метрическая','Data & privacy':'Данные и конфиденциальность','Reset preferences':'Сбросить настройки','Reset':'Сброс','Language / Язык':'Язык','Interface language':'Язык интерфейса','FLIGHT TIME':'ВРЕМЯ ПОЛЁТА','DISTANCE':'ДИСТАНЦИЯ','MAX ALTITUDE':'МАКС. ВЫСОТА','MAX SPEED':'МАКС. СКОРОСТЬ','LANDINGS':'ПОСАДКИ','LAST TOUCHDOWN':'ПОСЛЕДНЕЕ КАСАНИЕ','Simulator':'Симулятор','Phase':'Этап','Altitude':'Высота','Ground speed':'Путевая скорость','Vertical speed':'Вертикальная скорость','Heading':'Курс','Fuel':'Топливо','G-force':'Перегрузка','Dubai':'Дубай','Moscow':'Москва','London':'Лондон','Frankfurt':'Франкфурт','Beijing':'Пекин','Shanghai':'Шанхай','New York':'Нью-Йорк','Tokyo':'Токио','Istanbul':'Стамбул','Doha':'Доха','Singapore':'Сингапур','Paris':'Париж','Los Angeles':'Лос-Анджелес','Rome':'Рим','Madrid':'Мадрид','Amsterdam':'Амстердам','Vienna':'Вена','Zurich':'Цюрих','Hong Kong':'Гонконг','Seoul':'Сеул'},
+ en:{'Обзор':'Overview','Планирование и полёт':'Planning & Flight','Главная':'Home','Карта':'Map','План SimBrief':'SimBrief Plan','Центр брифинга':'Briefing Center','Текущий полёт':'Live Flight','Журнал полётов':'Flight Journal','Мой парк':'My Fleet','Табло рейсов':'Flight Board','Чарты':'Charts','Пилот':'Pilot','Центр пилота':'Pilot Center','Система':'System','Настройки':'Settings','Центр навигационных данных':'Navdata Center','Workspace':'Workspace','Overview':'Overview','Planning & Flight':'Planning & Flight','Map':'Map','Home':'Home','SimBrief Plan':'SimBrief Plan','Briefing Center':'Briefing Center','Live Flight':'Live Flight','Flight Journal':'Flight Journal','Flight Board':'Flight Board','Charts':'Charts','Pilot':'Pilot','XP · Карьера':'XP · Career','Pilot Center':'Pilot Center','System':'System','Settings':'Settings','Navdata Center':'Navdata Center','Flight':'Flight','Сейчас':'Live','Flights':'Flights','My Fleet':'My Fleet','Appearance':'Appearance','Choose the look of your workspace.':'Choose the look of your workspace.','Theme':'Theme','Dark':'Dark','Light':'Light','Accent color':'Accent color','Units':'Units','Measurement system':'Measurement system','Altitude, speed and distance':'Altitude, speed and distance','Imperial':'Imperial','Metric':'Metric','Data & privacy':'Data & privacy','Reset preferences':'Reset preferences','Reset':'Reset','Language / Язык':'Language','Interface language':'Interface language','FLIGHT TIME':'FLIGHT TIME','DISTANCE':'DISTANCE','MAX ALTITUDE':'MAX ALTITUDE','MAX SPEED':'MAX SPEED','LANDINGS':'LANDINGS','LAST TOUCHDOWN':'LAST TOUCHDOWN','Simulator':'Simulator','Phase':'Phase','Altitude':'Altitude','Ground speed':'Ground speed','Vertical speed':'Vertical speed','Heading':'Heading','Fuel':'Fuel','G-force':'G-force'},
  de:{'Обзор':'Übersicht','Планирование и полёт':'Planung & Flug','Главная':'Startseite','Карта':'Karte','План SimBrief':'SimBrief-Flugplan','Центр брифинга':'Briefing-Center','Текущий полёт':'Aktueller Flug','Журнал полётов':'Flugbuch','Мой парк':'Meine Flotte','Табло рейсов':'Flugtafel','Карты':'Karten','Пилот':'Pilot','Центр пилота':'Pilotenzentrum','Система':'System','Настройки':'Einstellungen','Центр навигационных данных':'Navigationsdaten','Workspace':'Arbeitsbereich','Overview':'Übersicht','Planning & Flight':'Planung & Flug','Map':'Karte','Home':'Startseite','SimBrief Plan':'SimBrief-Flugplan','Briefing Center':'Briefing-Center','Live Flight':'Aktueller Flug','Flight Journal':'Flugbuch','Flight Board':'Flugtafel','Charts':'Karten','Pilot':'Pilot','XP · Карьера':'XP · Karriere','Pilot Center':'Pilotenzentrum','System':'System','Settings':'Einstellungen','Navdata Center':'Navigationsdaten','Flight':'Flug','Сейчас':'Live','Flights':'Flüge','My Fleet':'Meine Flotte','Appearance':'Darstellung','Choose the look of your workspace.':'Passe das Erscheinungsbild an.','Theme':'Design','Dark':'Dunkel','Light':'Hell','Accent color':'Akzentfarbe','Units':'Einheiten','Measurement system':'Maßeinheitensystem','Altitude, speed and distance':'Höhe, Geschwindigkeit und Entfernung','Imperial':'Imperial','Metric':'Metrisch','Data & privacy':'Daten & Datenschutz','Reset preferences':'Einstellungen zurücksetzen','Reset':'Zurücksetzen','Language / Язык':'Sprache','Interface language':'Oberflächensprache','FLIGHT TIME':'FLUGZEIT','DISTANCE':'ENTFERNUNG','MAX ALTITUDE':'MAX. HÖHE','MAX SPEED':'MAX. GESCHW.','LANDINGS':'LANDUNGEN','LAST TOUCHDOWN':'LETZTE LANDUNG','Simulator':'Simulator','Phase':'Phase','Altitude':'Höhe','Ground speed':'Groundspeed','Vertical speed':'Vertikalgeschwindigkeit','Heading':'Kurs','Fuel':'Treibstoff','G-force':'G-Kraft','Dubai':'Dubai','Moscow':'Moskau','London':'London','Frankfurt':'Frankfurt','Beijing':'Peking','Shanghai':'Shanghai','New York':'New York','Tokyo':'Tokio','Istanbul':'Istanbul','Doha':'Doha','Singapore':'Singapur','Paris':'Paris','Los Angeles':'Los Angeles','Rome':'Rom','Madrid':'Madrid','Amsterdam':'Amsterdam','Vienna':'Wien','Zurich':'Zürich','Hong Kong':'Hongkong','Seoul':'Seoul'},
  zh:{'Обзор':'概览','Планирование и полёт':'计划与飞行','Главная':'主页','Карта':'地图','План SimBrief':'SimBrief 飞行计划','Центр брифинга':'简报中心','Текущий полёт':'当前飞行','Журнал полётов':'飞行日志','Мой парк':'我的机队','Табло рейсов':'航班信息板','Карты':'航图','Пилот':'飞行员','Центр пилота':'飞行员中心','Система':'系统','Настройки':'设置','Центр навигационных данных':'导航数据中心','Workspace':'工作区','Overview':'概览','Planning & Flight':'计划与飞行','Map':'地图','Home':'主页','SimBrief Plan':'SimBrief 飞行计划','Briefing Center':'简报中心','Live Flight':'当前飞行','Flight Journal':'飞行日志','Flight Board':'航班信息板','Charts':'航图','Pilot':'飞行员','XP · Карьера':'XP · 生涯','Pilot Center':'飞行员中心','System':'系统','Settings':'设置','Navdata Center':'导航数据中心','Flight':'飞行','Сейчас':'实时','Flights':'航班','My Fleet':'我的机队','Appearance':'外观','Choose the look of your workspace.':'自定义工作区外观。','Theme':'主题','Dark':'深色','Light':'浅色','Accent color':'强调色','Units':'单位','Measurement system':'计量系统','Altitude, speed and distance':'高度、速度和距离','Imperial':'英制','Metric':'公制','Data & privacy':'数据与隐私','Reset preferences':'重置偏好','Reset':'重置','Language / Язык':'语言','Interface language':'界面语言','FLIGHT TIME':'飞行时间','DISTANCE':'距离','MAX ALTITUDE':'最高高度','MAX SPEED':'最高速度','LANDINGS':'着陆次数','LAST TOUCHDOWN':'最近接地','Simulator':'模拟器','Phase':'阶段','Altitude':'高度','Ground speed':'地速','Vertical speed':'垂直速度','Heading':'航向','Fuel':'燃油','G-force':'过载','Dubai':'迪拜','Moscow':'莫斯科','London':'伦敦','Frankfurt':'法兰克福','Beijing':'北京','Shanghai':'上海','New York':'纽约','Tokyo':'东京','Istanbul':'伊斯坦布尔','Doha':'多哈','Singapore':'新加坡','Paris':'巴黎','Los Angeles':'洛杉矶','Rome':'罗马','Madrid':'马德里','Amsterdam':'阿姆斯特丹','Vienna':'维也纳','Zurich':'苏黎世','Hong Kong':'香港','Seoul':'首尔'}
 };
