@@ -2162,7 +2162,14 @@ function xpftNormFlight(f){
 }
 async function getAllFlights(withTracks=true){
   let server=[];
-  try{const r=await fetch('/api/flights',{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j))server=j;}}catch(e){}
+  try{
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),5000);
+    try{
+      const r=await fetch('/api/flights',{cache:'no-store',signal:controller.signal});
+      if(r.ok){const j=await r.json();if(Array.isArray(j))server=j;}
+    }finally{clearTimeout(timer);}
+  }catch(e){console.warn('Flight API unavailable; using local archive.',e);}
   if(withTracks)await Promise.all(server.map(async f=>{if(!f.track){try{const d=await (await fetch('/api/flights/'+encodeURIComponent(f.id),{cache:'no-store'})).json();f.track=d.track;if(d.takeoff)f.takeoff=d.takeoff;}catch(e){}}}));
   const ids=new Set(server.map(f=>f.id));
   const all=server.concat(xpftLocalFlights().filter(f=>!ids.has(f.id))).map(xpftNormFlight);
@@ -2679,14 +2686,21 @@ function renderCareer(list){
 }
 async function refreshCareer(){
   const root=$('careerRoot');
+  if(!root)return;
   try{
-    if(root)root.innerHTML='<div class="hint">Загружаю карьеру…</div>';
+    // Show locally saved flights immediately; the career must not wait for the optional API.
+    const local=xpftLocalFlights().map(xpftNormFlight).sort((a,b)=>(b.start||0)-(a.start||0));
+    window.__careerList=local;
+    renderCareer(local);
+    // Merge server flights in the background, with a bounded API timeout.
     const list=await getAllFlights(false);
     window.__careerList=list;
     renderCareer(list);
   }catch(e){
     console.warn('career',e);
-    if(root)root.innerHTML='<div class="hint">Не удалось загрузить карьеру. Обнови страницу и попробуй ещё раз.</div>';
+    const local=xpftLocalFlights().map(xpftNormFlight).sort((a,b)=>(b.start||0)-(a.start||0));
+    window.__careerList=local;
+    renderCareer(local);
   }
 }
 
