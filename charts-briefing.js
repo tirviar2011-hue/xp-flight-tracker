@@ -8,8 +8,8 @@
   const $ = (id) => document.getElementById(id);
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const safeText = (value, fallback='—') => (value == null || value === '' ? fallback : String(value));
-  const AIRPORTS_URLS = ['https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv','https://davidmegginson.github.io/ourairports-data/airports.csv'];
-  const RUNWAYS_URLS = ['https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/runways.csv','https://davidmegginson.github.io/ourairports-data/runways.csv'];
+  const AIRPORTS_URLS = ['https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv','https://cdn.jsdelivr.net/gh/davidmegginson/ourairports-data@main/airports.csv','https://ourairports.com/data/airports.csv','https://davidmegginson.github.io/ourairports-data/airports.csv'];
+  const RUNWAYS_URLS = ['https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/runways.csv','https://cdn.jsdelivr.net/gh/davidmegginson/ourairports-data@main/runways.csv','https://ourairports.com/data/runways.csv','https://davidmegginson.github.io/ourairports-data/runways.csv'];
   async function fetchCsv(urls, cache='force-cache') { let lastError=null; for (const url of urls) { try { const response=await fetch(url,{cache}); if(!response.ok)throw new Error('HTTP '+response.status); return await response.text(); } catch(error) { lastError=error; } } throw new Error('OurAirports feed unavailable: '+(lastError&&lastError.message||'network error')); }
   const WEATHER_BASE = 'https://datamask.org/api/v1';
   const FAA_NOTAM_URL = 'https://notams.aim.faa.gov/notamSearch/';
@@ -61,19 +61,21 @@
   async function loadAirportIndex() {
     if (airportIndex) return airportIndex;
     if (airportIndexPromise) return airportIndexPromise;
-    if (typeof window.xpftLoadAirportCatalog === 'function') {
-      airportIndexPromise = window.xpftLoadAirportCatalog().then((rows) => (airportIndex = rows || []));
-    } else {
-      airportIndexPromise = fetchCsv(AIRPORTS_URLS).then((csv)=>{
-        const lines=csv.split(/\r?\n/), headers=csvRow(lines.shift()).map(x=>x.trim()), idx=Object.fromEntries(headers.map((h,i)=>[h,i]));
-        const val=(row,key)=>(row[idx[key]]||'').trim(); const rows=[];
-        for(const line of lines){if(!line)continue;const row=csvRow(line),type=val(row,'type');if(type==='closed_airport')continue;const ident=val(row,'ident').toUpperCase(),icao=val(row,'icao_code').toUpperCase(),name=val(row,'name');if(!ident||!name)continue;
-          rows.push({icao:icao||ident,ident,icaoCode:icao,iata:val(row,'iata_code').toUpperCase(),localCode:val(row,'local_code').toUpperCase(),gpsCode:val(row,'gps_code').toUpperCase(),name,city:val(row,'municipality'),country:val(row,'iso_country'),countryName:COUNTRY_NAMES[val(row,'iso_country')]||val(row,'iso_country'),type,latitude:Number(val(row,'latitude_deg')),longitude:Number(val(row,'longitude_deg')),elevation:Number(val(row,'elevation_ft')),keywords:val(row,'keywords').toLowerCase(),names:[name.toLowerCase(),val(row,'municipality').toLowerCase()]});
-        }
-        airportIndex=rows;return rows;
-      }).finally(()=>{airportIndexPromise=null;});
-    }
-    try { return await airportIndexPromise; } finally { airportIndexPromise=null; }
+    airportIndexPromise = fetchCsv(AIRPORTS_URLS, 'no-cache').then((csv) => {
+      const lines=csv.split(/\r?\n/), headers=csvRow(lines.shift()).map(x=>x.trim()), idx=Object.fromEntries(headers.map((h,i)=>[h,i]));
+      const val=(row,key)=>(row[idx[key]]||'').trim(); const rows=[];
+      for(const line of lines){
+        if(!line)continue;
+        const row=csvRow(line),type=val(row,'type');
+        if(type==='closed_airport'||!['large_airport','medium_airport','small_airport','heliport','seaplane_base','balloonport'].includes(type))continue;
+        const ident=val(row,'ident').toUpperCase(),icao=val(row,'icao_code').toUpperCase(),name=val(row,'name');
+        if(!name||(!ident&&!icao))continue;
+        rows.push({icao:icao||ident,ident,icaoCode:icao,iata:val(row,'iata_code').toUpperCase(),localCode:val(row,'local_code').toUpperCase(),gpsCode:val(row,'gps_code').toUpperCase(),name,city:val(row,'municipality'),country:val(row,'iso_country'),countryName:COUNTRY_NAMES[val(row,'iso_country')]||val(row,'iso_country'),type,latitude:Number(val(row,'latitude_deg')),longitude:Number(val(row,'longitude_deg')),elevation:Number(val(row,'elevation_ft')),keywords:val(row,'keywords').toLowerCase(),names:[name.toLowerCase(),val(row,'municipality').toLowerCase(),val(row,'keywords').toLowerCase()].filter(Boolean),charts:[],catalog:true});
+      }
+      if(!rows.length)throw new Error('Мировой каталог вернул пустой список аэропортов');
+      airportIndex=rows;return rows;
+    }).finally(()=>{airportIndexPromise=null;});
+    return airportIndexPromise;
   }
   function airportCode(a) { return String((a && (a.icaoCode || (a.icao && a.icao.length===4 ? a.icao : '') || a.ident || a.icao)) || '').toUpperCase(); }
   function weatherAirportCode(a) { const code=String(a&&(a.icaoCode||(!a.catalog?a.icao:''))||'').toUpperCase();return /^[A-Z]{4}$/.test(code)?code:''; }
@@ -219,7 +221,7 @@
     const elevation=Number.isFinite(Number(a.elevation))?fmt(a.elevation)+' ft MSL':'—';
     const bestHtml=best?'<div class="xpftFactor"><span>Направление с наименьшей расчётной составляющей бокового ветра</span><b>'+esc(best.id||'ВПП')+' · '+fmt(best.heading)+'°T · '+fmt(best.cross)+' kt</b></div><div class="hint">Это геометрический расчёт по направлениям ВПП. Фактическая ВПП в использовании и ограничения конкретного самолёта неизвестны.</div>':'';
     const charts=(a.charts||[]);const countApproach=charts.filter(c=>c.type==='approach').length;
-    host.innerHTML='<div class="xpftBriefTop"><div><span class="xpftEyebrow">AIRPORT APPROACH BRIEFING</span><h3>'+esc(a.name)+' · '+esc(code)+'</h3><small>'+esc([a.city,a.countryName||COUNTRY_NAMES[a.country]||a.country].filter(Boolean).join(', '))+' · Elevation '+esc(elevation)+'</small></div><div class="xpftScore '+scoreColor+'"><b>'+ (score.available<2?'—':score.score+'/10') +'</b><span>'+esc(badge)+'</span></div><button class="settingAction xpftWeatherRefresh" type="button" data-xpft-refresh>↻ Обновить METAR/TAF</button></div><div class="xpftBriefGrid"><section class="xpftBriefSection"><h4>RUNWAYS · OurAirports</h4>'+runwayHtml+bestHtml+'</section><section class="xpftBriefSection"><h4>WEATHER · LIVE</h4>'+metarHtml+tafHtml+'<div class="xpftWxSource">Источник: Datamask Aviation · NOAA/NWS. METAR/TAF обновляются по запросу; последнее получение: '+new Date(weatherData&&weatherData.fetchedAt||Date.now()).toLocaleTimeString('ru-RU')+'.</div></section><section class="xpftBriefSection"><h4>APPROACH COMPLEXITY · EDUCATIONAL</h4><div class="xpftFactors">'+factorHtml+'</div><div class="hint">Оценка '+(score.available<2?'не выставлена из-за нехватки данных':'составлена только по доступным факторам')+'. Не учитывает рельеф, препятствия, действующий NOTAM, фактическую конфигурацию ВПП, характеристики самолёта и опубликованные минимумы, если они не проверены по официальным картам.</div></section><section class="xpftBriefSection"><h4>CHART COVERAGE</h4><div class="xpftFactor"><span>Схем в каталоге сайта</span><b>'+charts.length+'</b></div><div class="xpftFactor"><span>Approach charts</span><b>'+countApproach+'</b></div><div class="hint">Пустой список не означает отсутствие процедур: это означает, что официальный документ для этого аэропорта ещё не подключён.</div></section></div>'+renderNotamBlock(a)+'<div class="xpftBriefDisclaimer">Учебная сводка для Microsoft Flight Simulator / X-Plane. Не использовать как источник оперативных решений в реальной авиации. Перед полётом сверяй действующие AIP, NOTAM, METAR/TAF и ограничения по документации конкретного ВС.</div>';
+    host.innerHTML='<details class="xpftBriefDisclosure"><summary><span><b>Брифинг · '+esc(code)+'</b><small>'+esc(a.name)+' · '+esc(info.catLabel)+'</small></span><span class="xpftBriefDisclosureArrow">⌄</span></summary><div class="xpftBriefDisclosureBody"><div class="xpftBriefTop"><div><span class="xpftEyebrow">AIRPORT APPROACH BRIEFING</span><h3>'+esc(a.name)+' · '+esc(code)+'</h3><small>'+esc([a.city,a.countryName||COUNTRY_NAMES[a.country]||a.country].filter(Boolean).join(', '))+' · Elevation '+esc(elevation)+'</small></div><div class="xpftScore '+scoreColor+'"><b>'+ (score.available<2?'—':score.score+'/10') +'</b><span>'+esc(badge)+'</span></div><button class="settingAction xpftWeatherRefresh" type="button" data-xpft-refresh>↻ Обновить METAR/TAF</button></div><div class="xpftBriefGrid"><section class="xpftBriefSection"><h4>RUNWAYS · OurAirports</h4>'+runwayHtml+bestHtml+'</section><section class="xpftBriefSection"><h4>WEATHER · LIVE</h4>'+metarHtml+tafHtml+'<div class="xpftWxSource">Источник: Datamask Aviation · NOAA/NWS. METAR/TAF обновляются по запросу; последнее получение: '+new Date(weatherData&&weatherData.fetchedAt||Date.now()).toLocaleTimeString('ru-RU')+'.</div></section><section class="xpftBriefSection"><h4>APPROACH COMPLEXITY · EDUCATIONAL</h4><div class="xpftFactors">'+factorHtml+'</div><div class="hint">Оценка '+(score.available<2?'не выставлена из-за нехватки данных':'составлена только по доступным факторам')+'. Не учитывает рельеф, препятствия, действующий NOTAM, фактическую конфигурацию ВПП, характеристики самолёта и опубликованные минимумы, если они не проверены по официальным картам.</div></section></div><details class="xpftBriefMore"><summary>NOTAM и примечания</summary>'+renderNotamBlock(a)+'<div class="xpftBriefDisclaimer">Учебная сводка для Microsoft Flight Simulator / X-Plane. Не использовать как источник оперативных решений в реальной авиации. Перед полётом сверяй действующие AIP, NOTAM и METAR/TAF.</div></details></div></details>';
     host.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent='Скопировано';}).catch(()=>{});}));
     const wxRefresh=host.querySelector('[data-xpft-refresh]');if(wxRefresh)wxRefresh.addEventListener('click',()=>refreshAirportBrief(a,true));
   }
@@ -349,6 +351,22 @@
   function addStyles() {
     if($('xpftChartsBriefingCss'))return;
     const style=document.createElement('style');style.id='xpftChartsBriefingCss';style.textContent=`
+      #tab-charts .xpftBriefDisclosure{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+      #tab-charts .xpftBriefDisclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;cursor:pointer;list-style:none}
+      #tab-charts .xpftBriefDisclosure>summary::-webkit-details-marker{display:none}
+      #tab-charts .xpftBriefDisclosure>summary b{display:block;font-size:13px}
+      #tab-charts .xpftBriefDisclosure>summary small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+      #tab-charts .xpftBriefDisclosureArrow{font-size:20px;color:var(--accent);transition:transform .18s}
+      #tab-charts .xpftBriefDisclosure[open] .xpftBriefDisclosureArrow{transform:rotate(180deg)}
+      #tab-charts .xpftBriefDisclosureBody{padding:0 12px 12px}
+      #tab-charts .xpftBriefTop{gap:10px;padding:10px 2px}
+      #tab-charts .xpftBriefTop h3{font-size:15px;margin:3px 0}
+      #tab-charts .xpftBriefGrid{gap:9px}
+      #tab-charts .xpftBriefSection{padding:11px}
+      #tab-charts .xpftBriefSection h4{font-size:10px;letter-spacing:.8px;margin:0 0 8px}
+      #tab-charts .xpftBriefMore{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+      #tab-charts .xpftBriefMore>summary{cursor:pointer;color:var(--muted);font-size:11px}
+      #tab-charts .xpftBriefDisclaimer{font-size:10px;margin-top:8px;color:var(--muted)}
       #tab-charts .xpftChartsWorkspace{display:grid;grid-template-columns:minmax(290px,350px) minmax(0,1fr);gap:14px;align-items:start;min-height:calc(100vh - 220px)}
       #tab-charts .xpftChartsLibrary,#tab-charts .xpftChartsPreview{min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:13px}
       #tab-charts .xpftChartsLibrary{position:sticky;top:0;max-height:calc(100vh - 185px);overflow:auto;scrollbar-width:thin}
