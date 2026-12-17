@@ -3498,7 +3498,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  const $=id=>document.getElementById(id);
  const cycle=$('xpftAiracCycle'),status=$('xpftAiracStatus'),scan=$('xpftNavdataScan'),installOut=$('xpftAiracInstallResult');
  if(!cycle||!status||!scan||!installOut)return;
- let customDataHandle=null,packageHandle=null,packageSourceHandle=null,packageFiles=[];
+ let customDataHandle=null,packageHandle=null,packageSourceHandle=null,packageFiles=[],customDataValid=false;
  const supported=!!(window.showDirectoryPicker&&window.isSecureContext);
  function setStatus(text){status.textContent=text;}
  function safeText(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -3506,12 +3506,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  async function readCycle(){
   try{
    const file=await (await customDataHandle.getFileHandle('earth_nav.dat')).getFile();
+   customDataValid=true;
    const head=(await file.slice(0,16000).text());
    const found=cycleFrom(head);
    cycle.innerHTML=found?safeText(found)+'<span class="u"> AIRAC</span>':'Не определён<span class="u">проверь пакет</span>';
    setStatus(found?'База найдена':'Файл найден, цикл не распознан');
    scan.textContent='Найден Custom Data/earth_nav.dat · '+file.size.toLocaleString('ru-RU')+' байт'+(found?' · AIRAC '+found:'');
   }catch(e){
+   customDataValid=false;
    cycle.innerHTML='—<span class="u">нет earth_nav.dat</span>';setStatus('База не найдена');
    scan.textContent='В выбранной папке не найден earth_nav.dat. Выбери Custom Data внутри X-Plane 12.';
   }
@@ -3527,7 +3529,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   return out;
  }
  function updateInstallButton(){
-  $('xpftInstallAirac').disabled=!(customDataHandle&&packageHandle&&packageFiles.length&&supported);
+  $('xpftInstallAirac').disabled=!(customDataHandle&&customDataValid&&packageHandle&&packageFiles.some(item=>item.path.split('/').pop().toLowerCase()==='earth_nav.dat')&&supported);
  }
  $('xpftChooseXplane').addEventListener('click',async()=>{
   if(!supported){scan.textContent='Для выбора папки и установки файлов открой сайт в актуальном Google Chrome или Edge на macOS.';return;}
@@ -3546,13 +3548,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    try{packageSourceHandle=await packageHandle.getDirectoryHandle('Custom Data');}catch(e){}
    packageFiles=await walk(packageSourceHandle);
    $('xpftAiracPackageHint').textContent=packageHandle.name+(packageSourceHandle!==packageHandle?' / Custom Data':'')+' · файлов: '+packageFiles.length;
-   installOut.textContent=packageFiles.length?'Пакет прочитан. Перед установкой проверь, что это распакованный пакет AIRAC для X-Plane 12.':'В выбранной папке не найдено файлов.';
+   const hasNav=packageFiles.some(item=>item.path.split('/').pop().toLowerCase()==='earth_nav.dat');
+   installOut.textContent=!packageFiles.length?'В выбранной папке не найдено файлов.':hasNav?'Пакет прочитан, найден earth_nav.dat. Перед установкой проверь, что это актуальный распакованный AIRAC для X-Plane 12.':'Это не похоже на пакет AIRAC: внутри не найден earth_nav.dat. Выбери папку Custom Data из распакованного пакета.';
    updateInstallButton();
   }catch(e){if(e.name!=='AbortError')installOut.textContent='Не удалось прочитать пакет: '+e.message;}
  });
  $('xpftInstallAirac').addEventListener('click',async()=>{
   const button=$('xpftInstallAirac');
-  if(!customDataHandle||!packageHandle||!packageFiles.length)return;
+  if(!customDataHandle||!customDataValid||!packageHandle||!packageFiles.some(item=>item.path.split('/').pop().toLowerCase()==='earth_nav.dat')){installOut.textContent='Установка отменена: выбери папку Custom Data с earth_nav.dat и пакет AIRAC, в котором есть earth_nav.dat.';return;}
   if(!confirm('Установить '+packageFiles.length+' файлов в выбранную папку Custom Data? Все заменяемые файлы будут сохранены в .xpft-backup.'))return;
   button.disabled=true;button.textContent='Установка…';let done=0,backed=0;
   try{
