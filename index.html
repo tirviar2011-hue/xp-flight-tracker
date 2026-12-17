@@ -1016,23 +1016,7 @@ button{border-radius:9px}
 
 <div class="xpftDashMetrics" id="xpftDashboardStats" aria-live="polite"></div><div class="xd-lower"><div class="xd-section"><div class="xd-sectionhead"><h3>Полетные инструменты</h3><span>QUICK ACCESS</span></div><div class="xd-row"><b>✈ Карта полета</b><span>Маршруты и позиция →</span></div><div class="xd-row"><b>▤ Журнал рейсов</b><span>История полетов →</span></div><div class="xd-row"><b>⌖ Табло рейсов</b><span>Выбор рейса →</span></div><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=live]').click()">Live Flight</button><button onclick="document.querySelector('nav button[data-tab=log]').click()">Мои рейсы</button><button onclick="document.querySelector('nav button[data-tab=flightboard]').click()">Табло</button></div></div>
 <div class="xd-section"><div class="xd-sectionhead"><h3>Карьерный прогресс</h3><span>PILOT STATUS</span></div><div class="xd-kicker">ТВОЯ КАРЬЕРА</div><h2 style="margin:10px 0;font-size:24px">Пилот XP</h2><div class="xd-progress"><span></span></div><p class="xd-note">Открывай раздел «XP · Карьера», чтобы посмотреть свой уровень, достижения и прогресс.</p><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=xp]').click()">Моя карьера ↗</button><button onclick="document.querySelector('nav button[data-tab=profile]').click()">Pilot Center</button></div></div></div>
-<div class="xpftPrepCard" id="xpftPrepChecklist">
-  <div class="xpftPrepHead">
-    <div><div class="xd-kicker">FLIGHT PREPARATION</div><h3>Подготовка к рейсу</h3><p>Личный список перед вылетом — отмечай пункты по мере подготовки.</p></div>
-    <button type="button" id="xpftPrepReset" class="settingAction">Сбросить</button>
-  </div>
-  <div class="xpftPrepProgress"><span id="xpftPrepProgressFill"></span></div>
-  <div class="xpftPrepProgressMeta"><b id="xpftPrepProgressText" aria-live="polite">0 / 6 выполнено</b><span>Сохраняется в этом браузере</span></div>
-  <div class="xpftPrepItems">
-    <label class="xpftPrepItem"><input type="checkbox" data-prep-item="aircraft"><span><b>Самолёт выбран</b><small>Проверь модель и регистрацию в My Fleet.</small></span></label>
-    <label class="xpftPrepItem"><input type="checkbox" data-prep-item="route"><span><b>Маршрут подготовлен</b><small>Проверь аэропорты вылета и прибытия.</small></span></label>
-    <label class="xpftPrepItem"><input type="checkbox" data-prep-item="simbrief"><span><b>План рейса загружен</b><small>Импортируй актуальный OFP SimBrief, если используешь его.</small></span></label>
-    <label class="xpftPrepItem"><input type="checkbox" data-prep-item="weather"><span><b>Погода проверена</b><small>Посмотри актуальные METAR и TAF по маршруту.</small></span></label>
-    <label class="xpftPrepItem"><input type="checkbox" data-prep-item="charts"><span><b>Чарты под рукой</b><small>Открой нужные схемы вылета, прибытия и захода.</small></span></label>
-    <label class="xpftPrepItem"><input type="checkbox" data-prep-item="bridge"><span><b>Связь с X-Plane проверена</b><small>Убедись, что XPFT Bridge подключён, если используешь телеметрию.</small></span></label>
-  </div>
-  <p class="xpftPrepFoot">Это вспомогательный список внутри трекера, а не замена официальным процедурам и чек-листам конкретного самолёта.</p>
-</div></div></section>
+</section>
     <section class="tab" id="tab-settings">
       <div class="pageTop"><div><h2>Settings</h2><p>Customize your personal flight tracker</p></div><span class="pill air">LOCAL PREFERENCES</span></div>
       <div class="settingsGrid">
@@ -3955,68 +3939,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   },true);
   window.xpftSafeNavigate=navigate;
   navigate('dashboard');
-})();
-</script>
-
-
-<style id="xpft-preflight-checklist-styles">
-.xpftPrepCard{margin-top:18px;padding:20px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,rgba(76,201,240,.075),rgba(22,34,57,.82));box-shadow:0 8px 26px rgba(0,0,0,.12)}
-.xpftPrepHead{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.xpftPrepHead h3{margin:5px 0 4px;font-size:17px;color:var(--text)}
-.xpftPrepHead p,.xpftPrepFoot{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
-.xpftPrepProgress{height:7px;margin-top:17px;border-radius:99px;background:rgba(138,155,184,.17);overflow:hidden}
-.xpftPrepProgress span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4cc9f0,#3ddc97);transition:width .2s ease}
-.xpftPrepProgressMeta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 13px;color:var(--muted);font-size:11px}
-.xpftPrepProgressMeta b{color:var(--accent);font-variant-numeric:tabular-nums}
-.xpftPrepItems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.xpftPrepItem{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid rgba(138,155,184,.15);border-radius:10px;background:rgba(8,17,31,.28);cursor:pointer;min-width:0}
-.xpftPrepItem:hover{border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
-.xpftPrepItem input{flex:none;width:16px;height:16px;margin:2px 0 0;accent-color:var(--accent);cursor:pointer}
-.xpftPrepItem span{display:flex;flex-direction:column;gap:4px;min-width:0}
-.xpftPrepItem b{font-size:12px;color:var(--text)}
-.xpftPrepItem small{font-size:11px;line-height:1.4;color:var(--muted)}
-.xpftPrepItem:has(input:checked){border-color:rgba(61,220,151,.3);background:rgba(61,220,151,.055)}
-.xpftPrepItem:has(input:checked) b{color:var(--good)}
-.xpftPrepFoot{margin-top:13px;padding-top:11px;border-top:1px solid rgba(138,155,184,.14)}
-@media(max-width:760px){.xpftPrepItems{grid-template-columns:1fr}.xpftPrepCard{padding:15px}}
-</style>
-<script id="xpft-preflight-checklist-script">
-(function(){
-  'use strict';
-  var root=document.getElementById('xpftPrepChecklist');
-  if(!root)return;
-  var storageKey='xpft_prep_checklist_v1';
-  var checks=Array.prototype.slice.call(root.querySelectorAll('[data-prep-item]'));
-  var fill=document.getElementById('xpftPrepProgressFill');
-  var label=document.getElementById('xpftPrepProgressText');
-  var reset=document.getElementById('xpftPrepReset');
-  function read(){
-    try{var value=JSON.parse(localStorage.getItem(storageKey)||'{}');return value&&typeof value==='object'?value:{};}
-    catch(error){return {};}
-  }
-  function save(){
-    var state={};
-    checks.forEach(function(input){state[input.getAttribute('data-prep-item')]=!!input.checked;});
-    try{localStorage.setItem(storageKey,JSON.stringify(state));}
-    catch(error){if(label)label.textContent='Не удалось сохранить отметки';}
-  }
-  function render(){
-    var done=checks.filter(function(input){return input.checked;}).length;
-    var percent=checks.length?Math.round(done/checks.length*100):0;
-    if(fill)fill.style.width=percent+'%';
-    if(label)label.textContent=done+' / '+checks.length+' выполнено';
-    root.classList.toggle('xpftPrepComplete',done===checks.length&&checks.length>0);
-  }
-  var state=read();
-  checks.forEach(function(input){input.checked=state[input.getAttribute('data-prep-item')]===true;});
-  root.addEventListener('change',function(event){
-    if(event.target&&event.target.matches('[data-prep-item]')){save();render();}
-  });
-  if(reset)reset.addEventListener('click',function(){
-    checks.forEach(function(input){input.checked=false;});
-    save();render();
-  });
-  render();
 })();
 </script>
 
