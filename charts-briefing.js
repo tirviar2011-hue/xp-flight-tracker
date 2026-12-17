@@ -289,8 +289,7 @@
     const providers=document.createElement('div');providers.id='xpftChartProviders';providers.className='xpftChartProviders';
     preview.append(viewerFrame,briefing,providers);
     workspace.append(library,preview);
-    if(intro)card.insertBefore(workspace,intro);else card.prepend(workspace);
-    if(intro)intro.remove();
+    card.prepend(workspace);
     const coverage=Array.from(card.querySelectorAll('.chartsCoverageNote')).find(el=>el.id!=='xpftChartSourceNote');if(coverage){coverage.classList.add('xpftGlobalCoverage');coverage.innerHTML='<b>Библиотека авиационных схем</b> Ищи аэропорты по всему миру. Подключённые PDF открываются прямо в XP Flight Tracker; если для аэропорта нет локального PDF, справа появятся ссылки на AeroAtlas, официальный AIP и другие каталоги.';}
     fav.disabled=false;fav.addEventListener('click',()=>selectedAirport&&toggleFavourite(selectedAirport));
     renderQuickAirports();
