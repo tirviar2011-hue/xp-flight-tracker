@@ -2677,8 +2677,17 @@ function renderCareer(list){
   drawAchievements();
   root.querySelectorAll('.xpRow').forEach(r=>r.onclick=()=>showFlight(r.dataset.fid));
 }
-async function refreshCareer(){
-  try{const list=await getAllFlights(false);window.__careerList=list;renderCareer(list);}catch(e){console.warn('career',e);}
+async async function refreshCareer(){
+  const root=$('careerRoot');
+  try{
+    if(root)root.innerHTML='<div class="hint">Загружаю карьеру…</div>';
+    const list=await getAllFlights(false);
+    window.__careerList=list;
+    renderCareer(list);
+  }catch(e){
+    console.warn('career',e);
+    if(root)root.innerHTML='<div class="hint">Не удалось загрузить карьеру. Обнови страницу и попробуй ещё раз.</div>';
+  }
 }
 
 async function exportFlightCsv(){
