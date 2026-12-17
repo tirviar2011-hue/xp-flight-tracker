@@ -1026,7 +1026,7 @@ button{border-radius:9px}
           <div class="settingRow"><div><b>Telegram: ID чата</b><div class="hint">Твой ID, группа или канал</div></div><input class="setInput" id="setTgChat" placeholder="например 123456789" autocomplete="off"></div>
           <div class="settingRow"><div><b>Публиковать после посадки</b><div class="hint">Автоматически отправлять карточку рейса</div></div><input id="setAutopost" type="checkbox"></div>
           <div class="settingRow"><div><b>Голос после посадки</b><div class="hint">Озвучивать результат посадки</div></div><input id="setVoice" type="checkbox"></div>
-          <div class="hint" style="margin-top:8px">Секретные ключи хранятся локально в браузере и файле данных плагина на этом компьютере.</div>
+          <div class="hint" style="margin-top:8px">Токен Telegram и webhook Discord остаются только в локальном хранилище браузера и не копируются в резервную копию XPFT Bridge.</div>
         </div>
       </div>
       <div class="xpftBridgeSectionLabel">ДИАГНОСТИКА И ПОДКЛЮЧЕНИЕ</div>
@@ -1202,9 +1202,9 @@ button{border-radius:9px}
 /* v20: keeps the tracker's data (fleet, journal, settings) on disk through the XPFT Bridge plugin,
    so it survives renaming the file, switching browsers or clearing site data. */
 (function(){
-  var BR='http://127.0.0.1:49092',KEYS=/^(xpft_|xpt_|skylog_)/,SKIP='xpft_active_flight';
+  var BR='http://127.0.0.1:49092',KEYS=/^(xpft_|xpt_|skylog_)/,SKIP='xpft_active_flight',SENSITIVE=/^(xpft_tg_token|xpft_discord_webhook|xpft_tg_chat)$/;
   var S=window.__diskSync={state:'off',page:false,lastPush:0,bytes:0,error:'',own:(location.origin===BR||location.origin==='http://localhost:49092')};
-  function dumpLocal(){var d={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(KEYS.test(k)&&k!==SKIP)d[k]=localStorage.getItem(k);}}catch(e){}return d;}
+  function dumpLocal(){var d={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(KEYS.test(k)&&k!==SKIP&&!SENSITIVE.test(k))d[k]=localStorage.getItem(k);}}catch(e){}return d;}
   function mergeArr(key,idf,remote){try{
     var cur=JSON.parse(localStorage.getItem(key)||'[]'),inc=JSON.parse(remote||'[]'),ids={},n=0;
     cur.forEach(function(x){if(x&&x[idf]!==undefined)ids[x[idf]]=1;});
@@ -1215,7 +1215,7 @@ button{border-radius:9px}
     if(!d||typeof d!=='object')return 0;
     var n=mergeArr('xpft_local_fleet','id',d.xpft_local_fleet)+mergeArr('xpft_local_flights_v1','id',d.xpft_local_flights_v1);
     Object.keys(d).forEach(function(k){
-      if(!KEYS.test(k)||k===SKIP||k==='xpft_local_fleet'||k==='xpft_local_flights_v1')return;
+      if(!KEYS.test(k)||k===SKIP||SENSITIVE.test(k)||k==='xpft_local_fleet'||k==='xpft_local_flights_v1')return;
       try{if(localStorage.getItem(k)===null&&typeof d[k]==='string'){localStorage.setItem(k,d[k]);n++;}}catch(e){}
     });
     return n;}
