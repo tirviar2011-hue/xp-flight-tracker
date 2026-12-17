@@ -53,7 +53,7 @@
   }
   function airportCode(a) { return String((a && (a.icaoCode || (a.icao && a.icao.length===4 ? a.icao : '') || a.ident || a.icao)) || '').toUpperCase(); }
   function airportMatches(a,q) {
-    const fields=[a.icao,a.icaoCode,a.ident,a.iata,a.localCode,a.gpsCode,a.name,a.city,a.country,a.countryName,a.keywords].filter(Boolean).map(x=>String(x).toLowerCase());
+    const fields=[a.icao,a.icaoCode,a.ident,a.iata,a.localCode,a.gpsCode,a.name,a.city,a.country,a.countryName,a.keywords,...(Array.isArray(a.names)?a.names:[])].filter(Boolean).map(x=>String(x).toLowerCase());
     return fields.some(x=>x===q) || fields.some(x=>x.includes(q));
   }
   async function searchAirports(query, forceSelect) {
@@ -63,7 +63,9 @@
     if(q.length<2){results.innerHTML='<div class="chartsEmpty">Введи минимум 2 символа: ICAO, IATA, название, город или код страны.</div>';return;}
     results.innerHTML='<div class="chartsEmpty">Ищу по мировому каталогу аэропортов…</div>';
     try {
-      const rows=await loadAirportIndex();
+      const globalRows=await loadAirportIndex();
+      const localRows=typeof xpftAirportData!=='undefined'?xpftAirportData:[];
+      const rows=[...localRows,...globalRows.filter(g=>!localRows.some(a=>String(a.icao||'').toUpperCase()===String(g.icao||'').toUpperCase()))];
       const exact=rows.filter(a=>[a.icao,a.icaoCode,a.ident,a.iata,a.localCode,a.gpsCode].some(x=>String(x||'').toLowerCase()===q));
       const rest=rows.filter(a=>!exact.includes(a)&&airportMatches(a,q));
       const found=[...exact,...rest].slice(0,20);
@@ -114,7 +116,7 @@
       const lines=csv.split(/\r?\n/),headers=csvRow(lines.shift()).map(x=>x.trim()),idx=Object.fromEntries(headers.map((h,i)=>[h,i]));
       const val=(row,key)=>(row[idx[key]]||'').trim(); const map=new Map();
       for(const line of lines){if(!line)continue;const r=csvRow(line);if(val(r,'closed')==='1')continue;const code=val(r,'airport_ident').toUpperCase();if(!code)continue;
-        const item={airport:code,lengthFt:Number(val(r,'length_ft'))||0,widthFt:Number(val(r,'width_ft'))||0,surface:val(r,'surface')||'UNK',lighted:val(r,'lighted')==='1',low:val(r,'le_ident'),high:val(r,'he_ident'),lowHeading:Number(val(r,'le_heading_degT')),highHeading:Number(val(r,'he_heading_degT')),lowElevation:Number(val(r,'le_elevation_ft')),highElevation:Number(val(r,'he_elevation_ft'))};
+        const item={airport:code,lengthFt:Number(val(r,'length_ft'))||0,widthFt:Number(val(r,'width_ft'))||0,surface:val(r,'surface')||'UNK',lighted:val(r,'lighted')==='1',low:val(r,'le_ident'),high:val(r,'he_ident'),lowHeading:val(r,'le_heading_degT')===''?NaN:Number(val(r,'le_heading_degT')),highHeading:val(r,'he_heading_degT')===''?NaN:Number(val(r,'he_heading_degT')),lowElevation:val(r,'le_elevation_ft')===''?NaN:Number(val(r,'le_elevation_ft')),highElevation:val(r,'he_elevation_ft')===''?NaN:Number(val(r,'he_elevation_ft'))};
         if(!map.has(code))map.set(code,[]);map.get(code).push(item);
       }
       runwayIndex=map;return map;
@@ -263,17 +265,33 @@
   }
   function hookChartViewer() {
     const viewer=$('xpftChartPdfViewer');if(!viewer)return;
-    if(typeof window.xpftOpenChart==='function'&&!window.xpftOpenChart.__xpftEnhanced){chartOriginalOpen=window.xpftOpenChart;const wrapped=function(ref){chartOriginalOpen(ref);const a=window.xpftSelectedAirport;const c=a&&a.charts&&a.charts.find(x=>x.ref===ref);if(c){const link=$('xpftChartOpenOriginal');if(link){link.href=c.url;link.hidden=false;}}};wrapped.__xpftEnhanced=true;window.xpftOpenChart=wrapped;}
+    if(typeof window.xpftOpenChart==='function'&&!window.xpftOpenChart.__xpftEnhanced){chartOriginalOpen=window.xpftOpenChart;const wrapped=function(ref){chartOriginalOpen(ref);const a=typeof xpftSelectedAirport!=='undefined'?xpftSelectedAirport:null;const c=a&&a.charts&&a.charts.find(x=>x.ref===ref);if(c){const link=$('xpftChartOpenOriginal');if(link){link.href=c.url;link.hidden=false;}}};wrapped.__xpftEnhanced=true;window.xpftOpenChart=wrapped;}
     const upload=$('xpftChartPdf');if(upload)upload.addEventListener('change',()=>{setTimeout(()=>{const link=$('xpftChartOpenOriginal');if(link)link.hidden=true;},30);});
   }
   function readPlan() { try{return JSON.parse(localStorage.getItem('xpft_simbrief_plan')||'null');}catch(e){return null;} }
+  async function renderRouteAirportSummary(code,node) {
+    if(!code||!node)return;
+    node.innerHTML='<span class="hint">Загружаю METAR/TAF и ВПП…</span>';
+    try {
+      const [rows,runways,wx]=await Promise.all([loadAirportIndex(),loadRunways(),fetchWeather(code)]);
+      const local=typeof xpftAirportData!=='undefined'?xpftAirportData:[];
+      const all=[...local,...rows.filter(g=>!local.some(a=>String(a.icao||'').toUpperCase()===String(g.icao||'').toUpperCase()))];
+      const a=all.find(x=>[x.icao,x.icaoCode,x.ident,x.iata].some(v=>String(v||'').toUpperCase()===code));
+      const r=a?(runways.get(String(a.ident||a.icao||code).toUpperCase())||runways.get(code)||[]):[];
+      const longest=r.length?Math.max(...r.map(x=>m(x.lengthFt))):0;
+      const w=wx&&wx.metar?weatherLabel(wx.metar):null;
+      node.innerHTML='<b>'+(w?esc(w.catLabel):'METAR нет в feed')+'</b><span>'+(w?'Ветер '+esc(w.windText)+' · видимость '+esc(w.vis):'')+'</span><span>ВПП: '+(longest?esc(fmt(longest))+' м · ':'')+(wx&&wx.taf?'TAF опубликован':'TAF не найден')+'</span>';
+    } catch(e) {node.innerHTML='<span class="hint">Не удалось собрать сводку: '+esc(e.message||e)+'</span>';}
+  }
   function renderRouteBrief() {
     const host=$('xpftRouteBrief');const plan=readPlan();if(!host)return;
     const key=plan?JSON.stringify([plan.dep,plan.arr,plan.aircraft,plan.flightNumber,plan.route]):'';
     if(key===lastBriefKey)return;lastBriefKey=key;
     if(!plan||(!plan.dep&&!plan.arr)){host.innerHTML='<div class="hint">Загрузи OFP в SimBrief — здесь появится брифинг вылета и прилёта.</div>';return;}
     const dep=String(plan.dep||'').toUpperCase(),arr=String(plan.arr||'').toUpperCase();
-    host.innerHTML='<div class="xpftRouteBriefHead"><b>SIMBRIEF · ROUTE BRIEFING</b><span>'+esc(plan.aircraft||'Aircraft not specified')+' · '+esc(plan.flightNumber||'')+'</span></div><div class="xpftRoutePair"><button type="button" data-route-code="'+esc(dep)+'"><small>DEPARTURE</small><b>'+esc(dep||'----')+'</b><span>Открыть вылет</span></button><i>✈</i><button type="button" data-route-code="'+esc(arr)+'"><small>ARRIVAL</small><b>'+esc(arr||'----')+'</b><span>Открыть прилёт</span></button></div><div class="hint">'+esc(plan.route||'Маршрут не указан')+'</div>';
+    host.innerHTML='<div class="xpftRouteBriefHead"><b>SIMBRIEF · ROUTE BRIEFING</b><span>'+esc(plan.aircraft||'Aircraft not specified')+' · '+esc(plan.flightNumber||'')+'</span></div><div class="xpftRoutePair"><button type="button" data-route-code="'+esc(dep)+'"><small>DEPARTURE</small><b>'+esc(dep||'----')+'</b><span>Открыть вылет</span></button><i>✈</i><button type="button" data-route-code="'+esc(arr)+'"><small>ARRIVAL</small><b>'+esc(arr||'----')+'</b><span>Открыть прилёт</span></button></div><div class="xpftRouteSummaries"><div data-route-summary="dep"></div><div data-route-summary="arr"></div></div><div class="hint">'+esc(plan.route||'Маршрут не указан')+'</div>';
+    renderRouteAirportSummary(dep,host.querySelector('[data-route-summary="dep"]'));
+    renderRouteAirportSummary(arr,host.querySelector('[data-route-summary="arr"]'));
     host.querySelectorAll('[data-route-code]').forEach(button=>button.addEventListener('click',()=>{const code=button.dataset.routeCode;const input=$('xpftAirportSearch');if(input)input.value=code;searchAirports(code,true);}));
   }
   function insertRouteBrief() {
@@ -282,7 +300,7 @@
     if(pageTop)pageTop.insertAdjacentElement('afterend',host);else tab.prepend(host);renderRouteBrief();
     const details=$('sbDetails');if(details&&window.MutationObserver){new MutationObserver(()=>{lastBriefKey='';renderRouteBrief();}).observe(details,{subtree:true,childList:true,attributes:true,characterData:true});}
     window.addEventListener('storage',()=>{lastBriefKey='';renderRouteBrief();});
-    routeRefreshTimer=setInterval(()=>{lastBriefKey='';renderRouteBrief();},5000);
+    routeRefreshTimer=setInterval(()=>{renderRouteBrief();},5000);
   }
   function bindNavigation() {
     const chartsButton=document.querySelector('nav button[data-tab="charts"]');
@@ -358,6 +376,10 @@
       #tab-charts .xpftNotamBlock b,#tab-charts .xpftNotamBlock small{display:block}
       #tab-charts .xpftNotamBlock small{font-size:10px;color:var(--muted);line-height:1.45;margin-top:4px}
       #tab-charts .xpftNotamBlock a,#tab-charts .xpftNotamBlock button{font-size:10px;padding:7px 9px}
+      #tab-charts .xpftRouteSummaries{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+      #tab-charts .xpftRouteSummaries>div{padding:8px;border:1px solid var(--line);border-radius:8px;font-size:10px;line-height:1.45}
+      #tab-charts .xpftRouteSummaries b,#tab-charts .xpftRouteSummaries span{display:block}
+      #tab-charts .xpftRouteSummaries span{color:var(--muted)}
       #tab-charts .xpftRouteBrief{padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
       #tab-charts .xpftRouteBriefHead{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-bottom:8px}
       #tab-charts .xpftRoutePair{display:flex;gap:12px;align-items:center;max-width:420px;margin-bottom:8px}
@@ -372,7 +394,7 @@
       #tab-charts .xpftProviderCard em{font-size:10px;font-style:normal;color:var(--accent);font-weight:700}
       #tab-charts .xpftProviderCard:hover{border-color:var(--accent)}
       @media(max-width:980px){#tab-charts .xpftChartsWorkspace{grid-template-columns:minmax(250px,310px) minmax(0,1fr)}#tab-charts .xpftBriefGrid{grid-template-columns:1fr}}
-      @media(max-width:720px){#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}#tab-charts .xpftChartProviders{grid-template-columns:1fr}}
+      @media(max-width:720px){#tab-charts .xpftRouteSummaries{grid-template-columns:1fr}#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}#tab-charts .xpftChartProviders{grid-template-columns:1fr}}
       body.light #tab-charts .xpftChartsLibrary,body.light #tab-charts .xpftChartsPreview,body.light #tab-charts .xpftApproachBrief{background:var(--card)}
     `;
     document.head.appendChild(style);
