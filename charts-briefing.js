@@ -242,22 +242,6 @@
     else {const area=$('xpftAirportChartArea');if(area)area.hidden=false;}
     rememberAirport(a);updateFavouriteButton();
     refreshAirportBrief(a);
-    renderProviderLinks(a);
-  }
-  function renderProviderLinks(a) {
-    const host=$('xpftChartProviders');if(!host)return;
-    const code=airportCode(a);
-    const country=String(a.country||'').toUpperCase();
-    const isUS=country==='US'||country==='UNITED STATES'||country==='США'||/^K[A-Z0-9]{3}$/.test(code);
-    const validCode=/^[A-Z0-9]{4}$/.test(code);
-    const links=[];
-    if(validCode)links.push({title:'AeroAtlas · схемы этого аэропорта',url:'https://www.aero-atlas.net/airports/'+encodeURIComponent(code),detail:'Актуальный каталог: опубликованные PDF, официальный AIP и альтернативные источники, если доступны.'});
-    if(isUS&&validCode)links.push({title:'FAA · официальные схемы США',url:faaAirportUrl(code),detail:'Airport Diagram, SID, STAR и Instrument Approach Procedures · d-TPP cycle '+faaCycleCode()+'.'});
-    links.push({title:'AIP.aero · официальные AIP и схемы',url:'https://aip.aero/',detail:'Поиск официальных AIP и схем аэродромов по ICAO или названию; доступно покрытие десятков стран.'});
-    links.push({title:'IFATC Charts · AIP charts',url:'https://charts.ifatc.org/',detail:'Ещё один бесплатный каталог официальных карт по странам и аэропортам.'});
-    links.push({title:'ChartFox · бесплатная библиотека',url:CHARTFOX_URL,detail:'Открой поиск ChartFox и введи ICAO '+(validCode?code:'аэропорта')+'. Для части библиотек может потребоваться бесплатный аккаунт.'});
-    links.push({title:'EUROCONTROL · каталог официальных AIP',url:'https://www.eurocontrol.int/service/european-ais-database',detail:'Официальные публикации государств, включая AD, SID, STAR и карты заходов.'});
-    host.innerHTML='<div class="xpftProviderFoot"><b>'+esc(code||'Аэропорт')+' · '+esc(a.name||'')+'</b><br>Список PDF внутри XP Flight Tracker содержит только проверенные подключённые документы. Для остальных аэропортов доступны внешние каталоги и официальные публикации — набор зависит от страны и самого аэродрома.</div><div class="xpftProviderGrid">'+links.map(x=>'<a class="xpftProviderCard" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(x.title)+'</b><span>'+esc(x.detail)+'</span><em>Открыть источник ↗</em></a>').join('')+'</div>';
   }
   function installLayout() {
     const tab=$('tab-charts');if(!tab||tab.dataset.xpftCockpit==='1')return;
@@ -289,11 +273,10 @@
     viewerFrame.append(viewerToolbar);
     if(viewer)viewerFrame.append(viewer);
     const briefing=document.createElement('div');briefing.id='xpftApproachBrief';briefing.className='xpftApproachBrief';briefing.innerHTML='<div class="chartsEmpty">Выбери аэропорт, чтобы открыть схемы и подготовить брифинг.</div>';
-    const providers=document.createElement('div');providers.id='xpftChartProviders';providers.className='xpftChartProviders';
-    preview.append(viewerFrame,briefing,providers);
+    preview.append(viewerFrame,briefing);
     workspace.append(library,preview);
     card.prepend(workspace);
-    const coverage=Array.from(card.querySelectorAll('.chartsCoverageNote')).find(el=>el.id!=='xpftChartSourceNote');if(coverage){coverage.classList.add('xpftGlobalCoverage');coverage.innerHTML='<b>Библиотека авиационных схем</b> Ищи аэропорты по всему миру. Подключённые PDF открываются прямо в XP Flight Tracker; если для аэропорта нет локального PDF, справа появятся ссылки на AeroAtlas, официальный AIP и другие каталоги.';}
+    const coverage=Array.from(card.querySelectorAll('.chartsCoverageNote')).find(el=>el.id!=='xpftChartSourceNote');if(coverage){coverage.classList.add('xpftGlobalCoverage');coverage.innerHTML='<b>Библиотека авиационных схем</b> Ищи аэропорты по всему миру. Подключённые PDF открываются прямо в XP Flight Tracker.';}
     fav.disabled=false;fav.addEventListener('click',()=>selectedAirport&&toggleFavourite(selectedAirport));
     renderQuickAirports();
   }
@@ -425,7 +408,7 @@
       #tab-charts .xpftWxTile>b{display:block;color:var(--accent);margin-bottom:4px}
       #tab-charts .xpftWxTile>span{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}
       #tab-charts .xpftWxTile code,#tab-charts .xpftTaf code{display:block;white-space:normal;overflow-wrap:anywhere;font-size:10px;margin-top:7px;color:var(--muted)}
-      #tab-charts .xpftWxSource,#tab-charts .xpftBriefDisclaimer,#tab-charts .xpftProviderFoot{font-size:9px;color:var(--muted);line-height:1.45;margin-top:8px}
+      #tab-charts .xpftWxSource,#tab-charts .xpftBriefDisclaimer{font-size:9px;color:var(--muted);line-height:1.45;margin-top:8px}
       #tab-charts .xpftTaf{margin-top:9px;border-top:1px solid var(--line);padding-top:7px;font-size:11px}
       #tab-charts .xpftTaf summary{cursor:pointer;color:var(--text)}
       #tab-charts .xpftTaf summary span{font-size:10px;color:var(--muted);margin-left:6px}
@@ -447,14 +430,8 @@
       #tab-charts .xpftRoutePair button small{font-size:9px;color:var(--muted)}
       #tab-charts .xpftRoutePair button b{font-size:18px}
       #tab-charts .xpftRoutePair button span{font-size:9px;color:var(--accent)}
-      #tab-charts .xpftChartProviders{display:block;min-width:0}\n      #tab-charts .xpftProviderGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}\n      #tab-charts .xpftFaaChartFrame{display:block;width:100%;height:620px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:9px}\n      #tab-charts .xpftProviderFoot{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-      #tab-charts .xpftProviderCard{padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);text-decoration:none;display:flex;flex-direction:column;gap:6px}
-      #tab-charts .xpftProviderCard b{font-size:11px}
-      #tab-charts .xpftProviderCard span{font-size:10px;line-height:1.4;color:var(--muted)}
-      #tab-charts .xpftProviderCard em{font-size:10px;font-style:normal;color:var(--accent);font-weight:700}
-      #tab-charts .xpftProviderCard:hover{border-color:var(--accent)}
-      @media(max-width:980px){#tab-charts .xpftChartsWorkspace{grid-template-columns:minmax(250px,310px) minmax(0,1fr)}#tab-charts .xpftBriefGrid{grid-template-columns:1fr}}
-      @media(max-width:720px){#tab-charts .xpftFaaChartFrame{height:68vh;min-height:440px}#tab-charts .xpftRouteSummaries{grid-template-columns:1fr}#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}#tab-charts .xpftChartProviders{grid-template-columns:1fr}#tab-charts .xpftProviderGrid{grid-template-columns:1fr}}
+      #tab-charts .xpftFaaChartFrame{display:block;width:100%;height:620px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:9px}\n      @media(max-width:980px){#tab-charts .xpftChartsWorkspace{grid-template-columns:minmax(250px,310px) minmax(0,1fr)}#tab-charts .xpftBriefGrid{grid-template-columns:1fr}}
+      @media(max-width:720px){#tab-charts .xpftFaaChartFrame{height:68vh;min-height:440px}#tab-charts .xpftRouteSummaries{grid-template-columns:1fr}#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}}
       body.light #tab-charts .xpftChartsLibrary,body.light #tab-charts .xpftChartsPreview,body.light #tab-charts .xpftApproachBrief{background:var(--card)}
     `;
     document.head.appendChild(style);
