@@ -1,6 +1,7 @@
+import os
 from playwright.sync_api import sync_playwright
 
-BASE = "http://127.0.0.1:8000/"
+BASE = os.environ.get("XPFT_BASE_URL", "http://127.0.0.1:8000/")
 
 def main():
     page_errors = []
