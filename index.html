@@ -3721,5 +3721,58 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   <p>Создай бесплатный аккаунт, чтобы получить Pilot ID, сохранять профиль и добавлять друзей. Можно продолжить пользоваться сайтом и без регистрации.</p>
   <div class="xpftGuestActions"><button type="button" id="xpftGuestRegister">Зарегистрироваться</button><button type="button" id="xpftGuestDismiss">Позже</button></div>
 </div>
+
+<script id="XPFT_CAREER_FAILSAFE_V1">
+/* Independent career renderer: keeps the career usable if the main app initializer fails. */
+(function(){
+  'use strict';
+  function readFlights(){
+    var keys=['xpft_local_flights_v1','xpft_local_flights','xpft_flights_v1','xpft_flights'];
+    for(var i=0;i<keys.length;i++){
+      try{var v=JSON.parse(localStorage.getItem(keys[i])||'null');if(Array.isArray(v))return v;}catch(e){}
+    }
+    return [];
+  }
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function airport(v){if(!v)return '—';if(typeof v==='string')return v;return v.icao||v.code||v.name||'—';}
+  function renderFallback(){
+    var root=document.getElementById('careerRoot');if(!root)return false;
+    var flights=readFlights().slice().sort(function(a,b){return Number(b.start||b.started||0)-Number(a.start||a.started||0);});
+    var totalSec=0,totalNm=0,landings=0;
+    flights.forEach(function(f){totalSec+=Number(f.airborne_s||f.duration_s||0)||0;totalNm+=Number(f.dist_nm||f.distance_nm||0)||0;landings+=(Array.isArray(f.landings)?f.landings.length:0);});
+    var hours=(totalSec/3600).toFixed(1);
+    var rows=flights.slice(0,30).map(function(f){
+      var dep=airport(f.dep||f.departure),arr=airport(f.arr||f.arrival);
+      var stamp=Number(f.start||f.started||f.timestamp||0);if(typeof f.start==='string'&&!/^\d/.test(f.start))stamp=Date.parse(f.start)/1000;
+      var date=stamp>0?new Date(stamp*1000).toLocaleString():'Дата не указана';
+      var dur=Number(f.airborne_s||f.duration_s||0);var durText=dur>0?Math.floor(dur/3600)+' ч '+Math.floor(dur%3600/60)+' мин':'—';
+      return '<div class="tile" style="margin:8px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>'+esc(dep)+' → '+esc(arr)+'</b><div class="hint">'+esc(date)+'</div></div><div style="text-align:right"><b>'+esc(durText)+'</b><div class="hint">'+(Number(f.dist_nm||f.distance_nm||0)).toFixed(1)+' NM</div></div></div>';
+    }).join('');
+    root.innerHTML='<div class="pageTop"><div><h2>Карьера пилота</h2><p>Личный журнал рейсов XP Flight Tracker</p></div><span class="pill air">'+flights.length+' РЕЙСОВ</span></div>'+
+      '<div class="grid" style="margin:12px 0;max-width:1400px">'+
+      '<div class="tile"><div class="l">Рейсов</div><div class="v">'+flights.length+'</div></div>'+
+      '<div class="tile"><div class="l">Налёт</div><div class="v">'+hours+' ч</div></div>'+
+      '<div class="tile"><div class="l">Дистанция</div><div class="v">'+totalNm.toFixed(1)+' NM</div></div>'+
+      '<div class="tile"><div class="l">Посадки</div><div class="v">'+landings+'</div></div></div>'+
+      '<div class="card"><h3>Журнал карьеры</h3>'+(rows||'<p class="hint">Локальных рейсов пока нет. Если рейсы были сохранены в другом браузере или на прежнем адресе сайта, они не удалены этим исправлением, но их нужно будет перенести отдельно.</p>')+'</div>'+
+      '<p class="hint" style="margin-top:10px">Отображается локальный журнал. Серверная синхронизация не блокирует открытие карьеры.</p>';
+    root.dataset.xpftFallback='1';
+    return true;
+  }
+  function boot(){
+    var root=document.getElementById('careerRoot');if(!root)return;
+    try{if(typeof window.refreshCareer==='function')window.refreshCareer();}catch(e){}
+    setTimeout(function(){
+      var current=document.getElementById('careerRoot');if(!current)return;
+      var txt=(current.innerText||current.textContent||'').trim();
+      if(!current.dataset.xpftFallback&&(!current.children.length||/Загружаю карьеру/i.test(txt))){
+        try{renderFallback();}catch(e){current.innerHTML='<div class="card"><h2>Карьера пилота</h2><p>Не удалось отрисовать основной экран. Повторите обновление страницы.</p></div>';}
+      }
+    },1400);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+  document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('nav button[data-tab="xp"]');if(b)setTimeout(boot,100);});
+})();
+</script>
 </body>
 </html>
