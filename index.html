@@ -1298,7 +1298,10 @@ const xpftAirportData=[{icao:'VTSP',names:['phuket','phuket international','пх
 {title:'RNP Z RWY 09',ref:'AD 2-VTSP-8-11',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297968.pdf'},
 {title:'RNP Z RWY 27',ref:'AD 2-VTSP-8-13',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297970.pdf'},
 {title:'RNP Y RWY 09 (AR)',ref:'AD 2-VTSP-8-15',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297963.pdf'},
-{title:'RNP Y RWY 27 (AR)',ref:'AD 2-VTSP-8-19',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297965.pdf'}]}];
+{title:'RNP Y RWY 27 (AR)',ref:'AD 2-VTSP-8-19',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297965.pdf'}]},{icao:'OMDB',names:['dubai international airport','dubai international','dubai','дубай'],name:'Dubai International Airport',city:'Dubai',country:'United Arab Emirates',cycle:'AIRAC 12/2026',effective:'26 NOV 2026',source:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/html/eAIP/AD-2.OMDB-en-GB.html',charts:[
+{title:'Aerodrome Chart - ICAO',ref:'OMDB AD 2-21',type:'airport',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-21_2026-12.pdf'},
+{title:'STAR Chart - ICAO RWY 12 L/R',ref:'OMDB AD 2-43',type:'star',url:'https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-43_2026-12.pdf'}
+]}];
 const airportSearch=document.getElementById('xpftAirportSearch'),airportSearchBtn=document.getElementById('xpftAirportSearchBtn'),airportResults=document.getElementById('xpftAirportResults'),airportChartArea=document.getElementById('xpftAirportChartArea'),airportChartList=document.getElementById('xpftAirportChartList'),airportHeading=document.getElementById('xpftAirportHeading'),chartSourceNote=document.getElementById('xpftChartSourceNote'),chartViewer=document.getElementById('xpftChartPdfViewer');
 let xpftSelectedAirport=null,xpftChartFilter='all',xpftSelectedChart=null;
 let xpftGlobalAirportData=null,xpftAirportLoadPromise=null;
