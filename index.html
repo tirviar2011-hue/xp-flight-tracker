@@ -1122,13 +1122,9 @@ button{border-radius:9px}
     <div class="chartsCoverageNote">
       Международный каталог AIP:Aero заявляет поиск по ICAO и покрытие 64 стран, включая Россию и США; он направляет к публикациям национальных AIP. Это не полный мировой охват: наличие и типы схем зависят от страны и аэропорта. Для полёта сверяй действующую редакцию официального AIP и NOTAM.
     </div>
-    <details class="chartsRegionalSource">
-      <summary>Дополнительный источник для США — FAA</summary>
-      <p>Официальные FAA Terminal Procedures Publications (d-TPP), цикл обновления 28 дней.</p>
-      <div class="chartsEmbedded chartsFaaEmbedded">
-        <iframe id="xpftFaaChartsFrame" title="Официальный поиск FAA Charts" src="https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp/search/" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      </div>
-    </details>
+    <div class="chartsCoverageNote">
+      <b>Примечание по источникам США.</b> FAA запрещает или ограничивает показ некоторых своих страниц внутри стороннего сайта, поэтому встроенный поиск FAA удалён: он выдавал ошибку соединения. Это ограничение самого FAA, а не проблема твоего браузера или X-Plane. Американские схемы можно будет подключить через отдельный источник данных с разрешённым просмотром, а не через заблокированный iframe.
+    </div>
     <div class="chartsLocal">
       <div><b>Открыть PDF внутри XP Flight Tracker</b><span>Если у тебя уже есть PDF-схема, выбери файл — он откроется здесь, без отдельного просмотрщика.</span></div>
       <label class="settingAction chartsFileLabel" for="xpftChartPdf">Выбрать PDF</label>
