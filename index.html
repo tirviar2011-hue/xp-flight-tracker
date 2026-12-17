@@ -621,6 +621,8 @@ button{border-radius:9px}
 
     .navSectionPinned{display:flex;flex-direction:column;gap:6px;padding:0 0 12px;margin:0 0 10px;border-bottom:1px solid var(--line,rgba(128,128,128,.22))}
     .navPinnedTitle{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.62;padding:4px 10px 2px}
+
+#tab-charts .chartsSearchHead{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}#tab-charts .chartsSearchHead b{font-size:16px}#tab-charts .chartsSearchHead span,#tab-charts .chartsViewerHead span{font-size:12px;color:var(--muted)}#tab-charts .chartsSearchRow{display:flex;gap:9px}#tab-charts .chartsSearchRow input{flex:1;min-width:0}#tab-charts .chartsAirportResults{margin-top:12px}#tab-charts .chartsEmpty{padding:14px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:13px}#tab-charts .chartsAirportHeading{margin:18px 0 12px;font-size:15px;font-weight:800}#tab-charts .chartsAirportHeading span{display:block;color:var(--muted);font-size:12px;font-weight:500;margin-top:4px}#tab-charts .chartsFilterRow{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}#tab-charts .chartsFilterRow button.active{border-color:var(--accent);color:var(--accent)}#tab-charts .chartsList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#tab-charts .chartsItem{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);cursor:pointer}#tab-charts .chartsItem:hover,#tab-charts .chartsItem.active{border-color:var(--accent);background:rgba(90,150,255,.07)}#tab-charts .chartsItem small{display:block;color:var(--muted);font-size:11px;margin-top:4px}#tab-charts .chartsViewerHead{display:flex;flex-direction:column;gap:4px;margin-top:18px}#tab-charts .chartsPdfViewer{display:block;width:100%;height:min(76vh,850px);min-height:520px;border:1px solid var(--line);border-radius:10px;margin-top:10px;background:#fff}#tab-charts .chartsLocal{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}#tab-charts .chartsLocal>div{display:flex;flex-direction:column;gap:4px}#tab-charts .chartsLocal span{font-size:12px;color:var(--muted)}@media(max-width:700px){#tab-charts .chartsList{grid-template-columns:1fr}#tab-charts .chartsSearchRow{flex-direction:column}#tab-charts .chartsPdfViewer{min-height:420px}}
 </style>
 <style>
 .xpftAuthCard,.xpftProfileStats{max-width:680px}
@@ -1107,33 +1109,38 @@ button{border-radius:9px}
 <section class="tab" id="tab-flightboard"><iframe id="flightBoardFrame" title="Табло рейсов" style="width:100%;height:100%;border:0;background:transparent;border-radius:10px"></iframe></section>
   
 <section class="tab" id="tab-charts">
-  <div class="pageTop"><div><h2>Чарты</h2><p>Поиск и просмотр схем аэропортов в рабочей области XP Flight Tracker.</p></div><span class="pill air">CHART VIEWER</span></div>
+  <div class="pageTop"><div><h2>Чарты</h2><p>Найди аэропорт по ICAO или названию и открывай его схемы прямо здесь.</p></div><span class="pill air">CHART LIBRARY</span></div>
   <div class="card chartsHub">
-    <div class="chartsIntro">
-      <b>Единый поиск аэропортов по ICAO</b>
-      <span>Иностранные и российские аэродромы в одном каталоге. Поиск и открытие чартов выполняются в рабочей области ниже.</span>
+    <div class="chartsSearchHead"><b>Поиск аэропорта</b><span>Введи ICAO-код или название, например VTSP или Phuket.</span></div>
+    <div class="chartsSearchRow">
+      <input id="xpftAirportSearch" type="search" autocomplete="off" placeholder="ICAO или аэропорт — например VTSP">
+      <button id="xpftAirportSearchBtn" class="settingAction" type="button">Найти</button>
     </div>
-    <div class="chartsMeta">
-      <span class="chartsPill">🌍 Международные аэропорты</span>
-      <span class="chartsPill">🇷🇺 Россия · UUEE · USSS</span>
-      <span class="chartsPill">📄 AIP / VFR / IFR</span>
+    <div id="xpftAirportResults" class="chartsAirportResults" aria-live="polite">
+      <div class="chartsEmpty">Начни с ввода ICAO или названия аэропорта.</div>
     </div>
-    <div class="chartsEmbedded">
-      <iframe id="xpftGlobalChartsFrame" title="Международный каталог аэропортов и аэронавигационных карт" src="https://aip.aero/" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div id="xpftAirportChartArea" hidden>
+      <div id="xpftAirportHeading" class="chartsAirportHeading"></div>
+      <div class="chartsFilterRow" id="xpftChartFilters">
+        <button type="button" class="settingAction active" data-chart-filter="all">Все схемы</button>
+        <button type="button" class="settingAction" data-chart-filter="airport">Аэродром</button>
+        <button type="button" class="settingAction" data-chart-filter="ground">Руление</button>
+        <button type="button" class="settingAction" data-chart-filter="sid">SID</button>
+        <button type="button" class="settingAction" data-chart-filter="star">STAR</button>
+        <button type="button" class="settingAction" data-chart-filter="approach">Approach</button>
+      </div>
+      <div id="xpftAirportChartList" class="chartsList"></div>
+      <div id="xpftChartSourceNote" class="chartsCoverageNote"></div>
+      <div class="chartsViewerHead"><b id="xpftSelectedChartTitle">Просмотр схемы</b><span id="xpftSelectedChartMeta">Выбери схему из списка выше.</span></div>
+      <iframe id="xpftChartPdfViewer" class="chartsPdfViewer" title="Встроенный просмотр официального PDF-чарта" hidden></iframe>
     </div>
-    <div class="chartsCoverageNote">
-      Международный каталог AIP:Aero заявляет поиск по ICAO и покрытие 64 стран, включая Россию и США; он направляет к публикациям национальных AIP. Это не полный мировой охват: наличие и типы схем зависят от страны и аэропорта. Для полёта сверяй действующую редакцию официального AIP и NOTAM.
-    </div>
-    <div class="chartsCoverageNote">
-      <b>Примечание по источникам США.</b> FAA запрещает или ограничивает показ некоторых своих страниц внутри стороннего сайта, поэтому встроенный поиск FAA удалён: он выдавал ошибку соединения. Это ограничение самого FAA, а не проблема твоего браузера или X-Plane. Американские схемы можно будет подключить через отдельный источник данных с разрешённым просмотром, а не через заблокированный iframe.
-    </div>
+    <div class="chartsCoverageNote"><b>Покрытие подключается по источникам.</b> Сейчас в приложении подключён проверенный набор официальных схем Пхукета. Остальные аэропорты не будут показываться как доступные, пока для них не подключены реальные и проверяемые файлы.</div>
     <div class="chartsLocal">
-      <div><b>Открыть PDF внутри XP Flight Tracker</b><span>Если у тебя уже есть PDF-схема, выбери файл — он откроется здесь, без отдельного просмотрщика.</span></div>
+      <div><b>Свой PDF-чарт</b><span>Можно открыть локальный PDF в том же встроенном просмотрщике.</span></div>
       <label class="settingAction chartsFileLabel" for="xpftChartPdf">Выбрать PDF</label>
       <input id="xpftChartPdf" type="file" accept="application/pdf,.pdf" hidden>
     </div>
     <div id="xpftChartPdfName" class="hint">PDF не выбран.</div>
-    <iframe id="xpftChartPdfViewer" class="chartsPdfViewer" title="Встроенный просмотр PDF-чарта" hidden></iframe>
   </div>
 </section><section class="tab" id="tab-profile">
     <div class="pageTop"><div><h2>Pilot Center</h2><p>Профиль, друзья и сообщество пилотов в одном месте</p></div><span class="pill air">PILOT CENTER</span></div><div class="xpftCenterTabs"><button type="button" class="settingAction active" data-center-pane="profile">Мой профиль</button><button type="button" class="settingAction" data-center-pane="friends">Друзья</button></div>
@@ -1275,6 +1282,29 @@ const mapScreen=document.getElementById('mapScreen');
 const tabButtons=[...document.querySelectorAll('nav button[data-tab]')];
 function activateScreen(key){tabButtons.forEach(b=>b.classList.toggle('active',b.dataset.tab===key));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+key));mapScreen.classList.toggle('active',key==='map');if(key==='log'){loadFlights();setTimeout(()=>{if(historyMap)historyMap.invalidateSize();},100);}if(key==='fleet')renderFleetCards();if(key==='xp'&&window.__xpftReady)refreshCareer();if(key==='live'&&window.__xpftReady)ldKey=null;if(key==='map')setTimeout(()=>map.invalidateSize(),80);}
 tabButtons.forEach(b=>b.onclick=()=>activateScreen(b.dataset.tab));activateScreen('dashboard');
+const xpftAirportData=[{icao:'VTSP',names:['phuket','phuket international','пхукет','пхукет интернешнл'],name:'Phuket International Airport',city:'Пхукет',country:'Таиланд',cycle:'AIRAC AIP AMDT 12/26',effective:'26 NOV 2026',source:'https://aip.caat.or.th/2026-11-26-AIRAC/html/eAIP/VT-AD-2.VTSP-en-GB.html',charts:[
+{title:'Aerodrome Chart - ICAO',ref:'AD 2-VTSP-2-1',type:'airport',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/292752.pdf'},
+{title:'Aircraft Parking/Docking Chart - ICAO',ref:'AD 2-VTSP-2-3',type:'airport',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/293379.pdf'},
+{title:'Aerodrome Ground Movement Chart - ICAO',ref:'AD 2-VTSP-2-5',type:'ground',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/293378.pdf'},
+{title:'SID RNAV RWY 09',ref:'AD 2-VTSP-6-1',type:'sid',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297945.pdf'},
+{title:'SID RNAV RWY 27',ref:'AD 2-VTSP-6-5',type:'sid',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297948.pdf'},
+{title:'STAR RNAV RWY 09',ref:'AD 2-VTSP-7-1',type:'star',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297951.pdf'},
+{title:'STAR RNAV RWY 27',ref:'AD 2-VTSP-7-7',type:'star',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297955.pdf'},
+{title:'VOR Y RWY 09',ref:'AD 2-VTSP-8-1',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297959.pdf'},
+{title:'VOR Y RWY 27',ref:'AD 2-VTSP-8-3',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297960.pdf'},
+{title:'VOR Z RWY 09',ref:'AD 2-VTSP-8-5',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297961.pdf'},
+{title:'VOR Z RWY 27',ref:'AD 2-VTSP-8-7',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297962.pdf'},
+{title:'ILS / LLZ RWY 27',ref:'AD 2-VTSP-8-9',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297972.pdf'},
+{title:'RNP Z RWY 09',ref:'AD 2-VTSP-8-11',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297968.pdf'},
+{title:'RNP Z RWY 27',ref:'AD 2-VTSP-8-13',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297970.pdf'},
+{title:'RNP Y RWY 09 (AR)',ref:'AD 2-VTSP-8-15',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297963.pdf'},
+{title:'RNP Y RWY 27 (AR)',ref:'AD 2-VTSP-8-19',type:'approach',url:'https://aip.caat.or.th/2026-11-26-AIRAC/graphics/297965.pdf'}]}];
+const airportSearch=document.getElementById('xpftAirportSearch'),airportSearchBtn=document.getElementById('xpftAirportSearchBtn'),airportResults=document.getElementById('xpftAirportResults'),airportChartArea=document.getElementById('xpftAirportChartArea'),airportChartList=document.getElementById('xpftAirportChartList'),airportHeading=document.getElementById('xpftAirportHeading'),chartSourceNote=document.getElementById('xpftChartSourceNote'),chartViewer=document.getElementById('xpftChartPdfViewer');
+let xpftSelectedAirport=null,xpftChartFilter='all',xpftSelectedChart=null;
+function xpftFindAirport(){const q=(airportSearch?.value||'').trim().toLowerCase();airportChartArea.hidden=true;if(!q){airportResults.innerHTML='<div class="chartsEmpty">Введи ICAO-код или название аэропорта.</div>';return;}const found=xpftAirportData.filter(a=>a.icao.toLowerCase()===q||a.names.some(n=>n.includes(q))||a.name.toLowerCase().includes(q));if(!found.length){airportResults.innerHTML='<div class="chartsEmpty">В подключённой базе пока нет аэропорта «'+q.replace(/[&<>"']/g,'')+'». Сейчас доступны только аэропорты с проверенными файлами; база будет расширяться по странам.</div>';return;}xpftSelectedAirport=found[0];airportResults.innerHTML='<div class="chartsEmpty">Найден аэропорт: <b>'+found[0].icao+' · '+found[0].name+'</b></div>';airportChartArea.hidden=false;airportHeading.innerHTML=found[0].name+' ('+found[0].icao+')<span>'+found[0].city+', '+found[0].country+'</span>';chartSourceNote.textContent='Источник: официальный AIP '+found[0].country+'. '+found[0].cycle+' · действует с '+found[0].effective+'. Сверяй NOTAM и действующую редакцию перед использованием.';xpftRenderCharts();}
+function xpftRenderCharts(){if(!xpftSelectedAirport)return;const list=xpftSelectedAirport.charts.filter(c=>xpftChartFilter==='all'||c.type===xpftChartFilter);airportChartList.innerHTML=list.map(c=>'<button type="button" class="chartsItem'+(xpftSelectedChart===c?' active':'')+'" data-chart-ref="'+c.ref+'"><span><b>'+c.title+'</b><small>'+c.ref+'</small></span><span>PDF ↗</span></button>').join('');}
+function xpftOpenChart(ref){const c=xpftSelectedAirport?.charts.find(x=>x.ref===ref);if(!c)return;xpftSelectedChart=c;chartViewer.src=c.url;chartViewer.hidden=false;document.getElementById('xpftSelectedChartTitle').textContent=c.title;document.getElementById('xpftSelectedChartMeta').textContent=c.ref+' · официальный PDF';xpftRenderCharts();}
+if(airportSearchBtn)airportSearchBtn.addEventListener('click',xpftFindAirport);if(airportSearch)airportSearch.addEventListener('keydown',e=>{if(e.key==='Enter')xpftFindAirport();});document.getElementById('xpftChartFilters')?.addEventListener('click',e=>{const b=e.target.closest('[data-chart-filter]');if(!b)return;xpftChartFilter=b.dataset.chartFilter;document.querySelectorAll('#xpftChartFilters [data-chart-filter]').forEach(x=>x.classList.toggle('active',x===b));xpftRenderCharts();});airportChartList?.addEventListener('click',e=>{const b=e.target.closest('[data-chart-ref]');if(b)xpftOpenChart(b.dataset.chartRef);});
 const chartPdfInput=document.getElementById('xpftChartPdf');
 const chartPdfViewer=document.getElementById('xpftChartPdfViewer');
 let chartPdfUrl=null;
@@ -1283,7 +1313,7 @@ if(chartPdfInput) chartPdfInput.addEventListener('change',()=>{
   if(!file)return;
   if(chartPdfUrl)URL.revokeObjectURL(chartPdfUrl);
   chartPdfUrl=URL.createObjectURL(file);
-  chartPdfViewer.src=chartPdfUrl;chartPdfViewer.hidden=false;
+  chartViewer.src=chartPdfUrl;chartViewer.hidden=false;
   document.getElementById('xpftChartPdfName').textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' MB';
 });
 
