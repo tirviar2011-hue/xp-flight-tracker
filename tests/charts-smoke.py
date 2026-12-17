@@ -9,7 +9,7 @@ def search_code(page, code):
     field.fill(code)
     field.press("Enter")
     page.wait_for_function(
-        """code => [...document.querySelectorAll('#xpftAirportResults .xpftAirportResult')]
+        """code => [...document.querySelectorAll('#xpftAirportResults [data-airport-index]')]
             .some(button => button.innerText.toUpperCase().includes(code))""",
         arg=code,
         timeout=60000,
@@ -28,7 +28,7 @@ def main():
         for code in GLOBAL_AIRPORTS:
             search_code(page, code)
         search_code(page, "EFHK")
-        page.locator("#xpftAirportResults .xpftAirportResult").first.click()
+        page.locator("#xpftAirportResults [data-airport-index]").first.click()
         page.wait_for_selector("#xpftAirportChartList [data-chart-ref]", timeout=15000)
         assert page.locator("#xpftAirportChartList [data-chart-ref]").count() == 6, "EFHK official AIP chart sections are missing"
         assert page.locator('#xpftAirportChartList [data-chart-ref*="IAC"]').is_visible(), "EFHK approach charts are missing"
@@ -38,7 +38,7 @@ def main():
         efhk_popup.value.close()
 
         search_code(page, "OMDB")
-        page.locator("#xpftAirportResults .xpftAirportResult").first.click()
+        page.locator("#xpftAirportResults [data-airport-index]").first.click()
         page.wait_for_function(
             """() => document.querySelector('#xpftChartPdfViewer')?.src.includes('docs.google.com/gview')""",
             timeout=15000,
