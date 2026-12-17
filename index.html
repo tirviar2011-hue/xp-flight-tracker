@@ -805,15 +805,8 @@ button{border-radius:9px}
 <div class="xd-section"><div class="xd-sectionhead"><h3>Карьерный прогресс</h3><span>PILOT STATUS</span></div><div class="xd-kicker">ТВОЯ КАРЬЕРА</div><h2 style="margin:10px 0;font-size:24px">Пилот XP</h2><div class="xd-progress"><span></span></div><p class="xd-note">Открывай раздел «XP · Карьера», чтобы посмотреть свой уровень, достижения и прогресс.</p><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=xp]').click()">Моя карьера ↗</button><button onclick="document.querySelector('nav button[data-tab=profile]').click()">Pilot Center</button></div></div></div></div></section>
     <section class="tab" id="tab-settings">
       <div class="pageTop"><div><h2>Settings</h2><p>Customize your personal flight tracker</p></div><span class="pill air">LOCAL PREFERENCES</span></div>
-      <div class="card xpftBridgeDiagnostics" id="xpftBridgeDiagnostics">
-        <h3><span>🔌 X-Plane Bridge · Диагностика подключения</span><span class="pill gnd" id="xpftBridgeBadge">НЕ ПРОВЕРЕН</span></h3>
-        <p class="hint">Проверка локального XPFT Bridge на этом Mac. Запусти X-Plane 12 и установленный плагин, затем нажми кнопку. Проверяется тот же локальный API, который использует трекер.</p>
-        <div class="settingRow"><div><b>Локальный API</b><div class="hint" id="xpftBridgeEndpoint">http://127.0.0.1:49092/telemetry</div></div><button type="button" class="settingAction" id="xpftBridgeTest">Проверить соединение</button></div>
-        <div class="xpftBridgeResult hint" id="xpftBridgeResult" role="status" aria-live="polite">Ожидает проверки.</div>
-        <div class="hint" style="margin-top:8px">Важно: открой сайт в Google Chrome. Если локальный адрес не отвечает, проверь установку XPFT Bridge в папке X-Plane 12/Resources/plugins и наличие плагина в Plugin Admin.</div>
-      </div>
       <div class="settingsGrid">
-        <div class="card settingsCard"><h3>Language / Язык</h3><p class="hint">Interface language · Sprache · 界面语言</p><div class="settingRow"><div><b>Interface language</b><div class="hint">Русский · English · Deutsch · 中文</div></div><select id="xpftLanguage" class="settingAction" style="min-width:150px;background:var(--bg);color:var(--text);border-color:var(--line)"><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option><option value="zh">中文</option></select></div><div style="margin-top:12px"><label for="xpftMapKey"><b>Map language key (Tracestrack)</b></label><input id="xpftMapKey" type="password" autocomplete="off" placeholder="API key — optional" style="display:block;width:100%;margin-top:6px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"><p class="hint">For city labels in the selected language on the map background. OSM raster tiles cannot switch language by themselves. The default vector map switches label language by itself, no key needed. The Tracestrack key below only affects the old raster layers.</p></div></div>
+        <div class="card settingsCard"><h3>Language / Язык</h3><p class="hint">Interface language · Sprache · 界面语言</p><div class="settingRow"><div><b>Interface language</b><div class="hint">Русский · English · Deutsch · 中文</div></div><select id="xpftLanguage" class="settingAction" style="min-width:150px;background:var(--bg);color:var(--text);border-color:var(--line)"><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option><option value="zh">中文</option></select></div></div>
         <div class="card settingsCard"><h3>Публикация и голос</h3><p class="hint">Карточку рейса можно отправлять в Telegram и Discord, а посадку озвучивать.</p>
           <div class="settingRow"><div><b>Discord webhook</b><div class="hint">Канал → Настройки → Интеграции → Вебхуки → копировать URL</div></div><input class="setInput" id="setDiscord" type="password" placeholder="https://discord.com/api/webhooks/…" autocomplete="off"></div>
           <div class="settingRow"><div><b>Telegram: токен бота</b><div class="hint">Создайте бота у @BotFather</div></div><input class="setInput" id="setTgToken" type="password" placeholder="123456:ABC…" autocomplete="off"></div>
@@ -832,6 +825,14 @@ button{border-radius:9px}
         <div class="card settingsCard"><h3>Data & privacy</h3><p class="hint">Preferences are saved locally in this browser. No account or sign-in is required.</p>
           <div class="settingRow"><div><b>Reset preferences</b><div class="hint">Restore dark theme, blue accent and imperial units</div></div><button id="resetPrefs" class="settingAction">Reset</button></div>
         </div>
+      </div>
+      <div class="xpftBridgeSectionLabel">ДИАГНОСТИКА И ПОДКЛЮЧЕНИЕ</div>
+            <div class="card xpftBridgeDiagnostics" id="xpftBridgeDiagnostics">
+        <h3><span>🔌 X-Plane Bridge · Диагностика подключения</span><span class="pill gnd" id="xpftBridgeBadge">НЕ ПРОВЕРЕН</span></h3>
+        <p class="hint">Проверка локального XPFT Bridge на этом Mac. Запусти X-Plane 12 и установленный плагин, затем нажми кнопку. Проверяется тот же локальный API, который использует трекер.</p>
+        <div class="settingRow"><div><b>Локальный API</b><div class="hint" id="xpftBridgeEndpoint">http://127.0.0.1:49092/telemetry</div></div><button type="button" class="settingAction" id="xpftBridgeTest">Проверить соединение</button></div>
+        <div class="xpftBridgeResult hint" id="xpftBridgeResult" role="status" aria-live="polite">Ожидает проверки.</div>
+        <div class="hint" style="margin-top:8px">Важно: открой сайт в Google Chrome. Если локальный адрес не отвечает, проверь установку XPFT Bridge в папке X-Plane 12/Resources/plugins и наличие плагина в Plugin Admin.</div>
       </div>
     </section>
     <section class="tab" id="tab-navdata">
@@ -2226,20 +2227,7 @@ function xpftApplyLanguage(){const lang=xpftLanguage,dict=XPFT_I18N[lang]||XPFT_
  const sel=$('xpftLanguage');if(sel)sel.value=lang;document.documentElement.lang=lang;
 }
 $('xpftLanguage').value=xpftLanguage;$('xpftLanguage').addEventListener('change',()=>{xpftLanguage=$('xpftLanguage').value;try{localStorage.setItem('xpft_language',xpftLanguage);}catch(e){}xpftApplyLanguage();xpftSetLocalizedTiles();});
-let xpftMapKey='';try{xpftMapKey=localStorage.getItem('xpft_map_language_key')||'';}catch(e){}
-$('xpftMapKey').value=xpftMapKey;
-function xpftSetLocalizedTiles(){
-  xpftApplyMapLabels();
-  const key=String($('xpftMapKey')?.value||xpftMapKey||'').trim();
-  if(!key){return;}
-  const langMap={ru:'ru',en:'en',de:'de',zh:'zh-hans'};const code=langMap[xpftLanguage]||'en';
-  const encoded=encodeURIComponent(key);
-  airportMap.setUrl(`https://tile.tracestrack.com/${code}/{z}/{x}/{y}.png?key=${encoded}`);
-  darkMap.setUrl(`https://tile.tracestrack.com/${code}/{z}/{x}/{y}.png?key=${encoded}&style=dark2`);
-  // Tracestrack supplies a native dark style, so remove the old OSM color inversion.
-  if(map.getPane('darkTiles'))map.getPane('darkTiles').style.filter='none';
-}
-$('xpftMapKey').addEventListener('change',()=>{xpftMapKey=$('xpftMapKey').value.trim();try{localStorage.setItem('xpft_map_language_key',xpftMapKey);}catch(e){}xpftSetLocalizedTiles();});
+function xpftSetLocalizedTiles(){ xpftApplyMapLabels(); }
 // Translate airport/city strings before they are added to Leaflet labels, and relabel existing map labels.
 function xpftLocalizePlace(name){const d=XPFT_I18N[xpftLanguage]||XPFT_I18N.ru;return d[name]||name;}
 const xpftOriginalAirportLabelIcon=airportLabelIcon;airportLabelIcon=function(a){const localized={...a,name:xpftLocalizePlace(a.name||'Airport')};return xpftOriginalAirportLabelIcon(localized);};
@@ -3168,7 +3156,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #xpftTakeoffDisclosure .xpftTakeoffEnvironment{margin-bottom:8px}
 </style>
 <style id="xpftBridgeDiagnosticsStyles">
-.xpftBridgeDiagnostics{margin:0 0 14px}
+.xpftBridgeSectionLabel{margin:26px 2px 10px;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:1.5px}
+.xpftBridgeDiagnostics{margin:0 0 18px;padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,var(--card),var(--bg));box-shadow:0 8px 24px rgba(0,0,0,.10)}
+.xpftBridgeDiagnostics h3{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 8px}
+.xpftBridgeDiagnostics .hint{line-height:1.55}
+.xpftBridgeDiagnostics .settingRow{padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:14px 0 10px}
+.xpftBridgeDiagnostics #xpftBridgeEndpoint{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;opacity:.8}
+.xpftBridgeDiagnostics #xpftBridgeTest{min-width:180px;min-height:42px;border-radius:10px;font-weight:700}
+@media(max-width:600px){.xpftBridgeDiagnostics{padding:16px}.xpftBridgeDiagnostics .settingRow{align-items:stretch}.xpftBridgeDiagnostics #xpftBridgeTest{width:100%}}
 .xpftBridgeDiagnostics .settingRow{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .xpftBridgeResult{margin-top:10px;padding:11px 13px;border:1px solid var(--line);border-radius:9px;background:var(--bg);line-height:1.55;overflow-wrap:anywhere}
 .xpftBridgeResult.ok{border-color:rgba(61,220,151,.45);color:var(--good)}
