@@ -1103,18 +1103,35 @@ button{border-radius:9px}
 <section class="tab" id="tab-charts">
   <div class="pageTop"><div><h2>Чарты</h2><p>Поиск и просмотр схем аэропортов в рабочей области XP Flight Tracker.</p></div><span class="pill air">CHART VIEWER</span></div>
   <div class="card chartsHub">
-    <div class="chartsIntro"><b>Официальные схемы FAA</b><span>США, Аляска, Гавайи, Пуэрто-Рико и территории США. Выпуски d-TPP обновляются каждые 28 дней.</span></div>
-    <div class="chartsEmbedded">
-      <iframe id="xpftFaaChartsFrame" title="Встроенный поиск и просмотр FAA Charts" src="https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp/search/" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div class="chartsIntro">
+      <b>Единый поиск аэропортов по ICAO</b>
+      <span>Иностранные и российские аэродромы в одном каталоге. Поиск и открытие чартов выполняются в рабочей области ниже.</span>
     </div>
+    <div class="chartsMeta">
+      <span class="chartsPill">🌍 Международные аэропорты</span>
+      <span class="chartsPill">🇷🇺 Россия · UUEE · USSS</span>
+      <span class="chartsPill">📄 AIP / VFR / IFR</span>
+    </div>
+    <div class="chartsEmbedded">
+      <iframe id="xpftGlobalChartsFrame" title="Международный каталог аэропортов и аэронавигационных карт" src="https://aip.aero/" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <div class="chartsCoverageNote">
+      Международный каталог AIP:Aero заявляет поиск по ICAO и покрытие 64 стран, включая Россию и США; он направляет к публикациям национальных AIP. Это не полный мировой охват: наличие и типы схем зависят от страны и аэропорта. Для полёта сверяй действующую редакцию официального AIP и NOTAM.
+    </div>
+    <details class="chartsRegionalSource">
+      <summary>Дополнительный источник для США — FAA</summary>
+      <p>Официальные FAA Terminal Procedures Publications (d-TPP), цикл обновления 28 дней.</p>
+      <div class="chartsEmbedded chartsFaaEmbedded">
+        <iframe id="xpftFaaChartsFrame" title="Официальный поиск FAA Charts" src="https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp/search/" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    </details>
     <div class="chartsLocal">
-      <div><b>Локальный просмотр PDF</b><span>Открой уже скачанную схему — она отобразится здесь, без перехода на другой сайт.</span></div>
-      <label class="settingAction chartsFileLabel" for="xpftChartPdf">Открыть PDF-чарт</label>
+      <div><b>Открыть PDF внутри XP Flight Tracker</b><span>Если у тебя уже есть PDF-схема, выбери файл — он откроется здесь, без отдельного просмотрщика.</span></div>
+      <label class="settingAction chartsFileLabel" for="xpftChartPdf">Выбрать PDF</label>
       <input id="xpftChartPdf" type="file" accept="application/pdf,.pdf" hidden>
     </div>
-    <div id="xpftChartPdfName" class="hint">Файл не выбран.</div>
-    <iframe id="xpftChartPdfViewer" class="chartsPdfViewer" title="Просмотр выбранной PDF-схемы" hidden></iframe>
-    <div class="chartsCoverageNote">Для USSS, UUEE и других аэропортов за пределами покрытия FAA американские PDF-схемы не существуют. Чтобы показывать там реальные чарты внутри этого окна, нужен отдельный официальный источник данных с разрешённым встраиванием/просмотром; старые VATRUS и CAIGA не используются.</div>
+    <div id="xpftChartPdfName" class="hint">PDF не выбран.</div>
+    <iframe id="xpftChartPdfViewer" class="chartsPdfViewer" title="Встроенный просмотр PDF-чарта" hidden></iframe>
   </div>
 </section><section class="tab" id="tab-profile">
     <div class="pageTop"><div><h2>Pilot Center</h2><p>Профиль, друзья и сообщество пилотов в одном месте</p></div><span class="pill air">PILOT CENTER</span></div><div class="xpftCenterTabs"><button type="button" class="settingAction active" data-center-pane="profile">Мой профиль</button><button type="button" class="settingAction" data-center-pane="friends">Друзья</button></div>
@@ -3367,6 +3384,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #xpftBridgeBadge.ok{background:rgba(61,220,151,.15);color:var(--good)}
 #xpftBridgeBadge.fail{background:rgba(255,107,107,.15);color:var(--bad)}
 #xpftBridgeTest:disabled{opacity:.6;cursor:wait}
+
+/* Unified global charts workspace */
+#tab-charts .chartsHub{padding:clamp(14px,2vw,24px);border-radius:15px}
+#tab-charts .chartsIntro b{font-size:16px}
+#tab-charts .chartsIntro span{max-width:850px}
+#tab-charts .chartsMeta{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+#tab-charts .chartsPill{border-radius:999px;padding:7px 11px}
+#tab-charts .chartsEmbedded{height:min(74vh,820px);min-height:540px;border-radius:12px;overflow:hidden;background:#fff;border:1px solid var(--line)}
+#tab-charts .chartsEmbedded iframe{width:100%;height:100%;border:0;background:#fff}
+#tab-charts .chartsCoverageNote{margin-top:13px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:12px;line-height:1.6}
+#tab-charts .chartsRegionalSource{margin-top:14px;border:1px solid var(--line);border-radius:11px;padding:12px 14px}
+#tab-charts .chartsRegionalSource summary{cursor:pointer;font-weight:700}
+#tab-charts .chartsRegionalSource p{color:var(--muted);font-size:12px}
+#tab-charts .chartsFaaEmbedded{height:650px;min-height:420px}
+#tab-charts .chartsLocal{margin-top:16px}
+@media(max-width:700px){#tab-charts .chartsEmbedded{height:68vh;min-height:460px}#tab-charts .chartsFaaEmbedded{height:60vh;min-height:400px}}
+
 </style>
 <script id="xpftBridgeDiagnosticsScript">
 (function(){
