@@ -268,7 +268,7 @@
 
 
 /* VOLANTA-INSPIRED VISUAL PASS — preserves existing X-Plane telemetry and map logic */
-:root { --accent:#7c5cff; --panel:#141b28; --card:#192334; --line:#2a3445; --muted:#8c9bad; }
+:root { --accent:#58d7ff; --panel:#141b28; --card:#192334; --line:#2a3445; --muted:#8c9bad; }
 #side { width:210px; background:linear-gradient(180deg,#11151c 0%,#0d1117 100%); border-right:1px solid #242a35; }
 #side header { padding:17px 15px 15px; gap:9px; }
 #side header h1 { font-size:12px; letter-spacing:1.4px; }
@@ -1007,9 +1007,9 @@ button{border-radius:9px}
       <div id="recordsRoot"></div>
       <div id="flights"></div>
     </section>
-    <section class="tab active" id="tab-xp"><div id="careerRoot"><div class="hint">Загружаю карьеру…</div></div></section>
-  </aside>
+    </aside>
   <main id="contentArea">
+<section class="tab" id="tab-xp"><div id="careerRoot"><div class="hint">Загружаю карьеру…</div></div></section>
 <section class="tab active" id="tab-dashboard"><div id="xpftDashboard">
 <div class="xd-head"><div><div class="xd-eyebrow">XP FLIGHT TRACKER / FLIGHT DESK</div><div class="xd-title">Полетная панель</div><div class="xd-sub">Твой центр управления виртуальной авиацией</div></div><div class="xd-live"><i></i><span id="xdConnection">ОЖИДАНИЕ X-PLANE</span></div></div>
 <div class="xd-hero"><div><div class="xd-kicker">WELCOME, PILOT</div><h2>Готов к следующему рейсу?</h2><p>Планируй маршрут, следи за параметрами полета и развивай свою карьеру пилота — все инструменты в одном месте.</p><div class="xd-actions"><button onclick="document.querySelector('nav button[data-tab=map]').click()">Открыть карту ↗</button><button onclick="document.querySelector('nav button[data-tab=simbrief]').click()">Планирование рейса</button></div></div></div>
@@ -3909,5 +3909,39 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   update();
 })();
 </script>
+
+<script id="xpftNavigationRecovery">
+(function(){
+  function navigate(key){
+    if(!key)return;
+    document.querySelectorAll('#contentArea > .tab').forEach(function(panel){
+      panel.classList.toggle('active',panel.id==='tab-'+key);
+    });
+    var map=document.getElementById('mapScreen');
+    if(map)map.classList.toggle('active',key==='map');
+    document.querySelectorAll('nav button[data-tab]').forEach(function(button){
+      var active=button.dataset.tab===key;
+      button.classList.toggle('active',active);
+      if(active)button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    });
+    try{
+      if(key==='log'&&typeof window.loadFlights==='function')window.loadFlights();
+      if(key==='fleet'&&typeof window.renderFleetCards==='function')window.renderFleetCards();
+      if(key==='xp'&&typeof window.refreshCareer==='function')window.refreshCareer();
+      if(key==='map'&&window.map&&typeof window.map.invalidateSize==='function')window.map.invalidateSize();
+    }catch(error){console.warn('XPFT navigation follow-up:',error);}
+  }
+  document.addEventListener('click',function(event){
+    var button=event.target&&event.target.closest?event.target.closest('nav button[data-tab]'):null;
+    if(!button)return;
+    event.preventDefault();
+    navigate(button.dataset.tab);
+  },true);
+  window.xpftSafeNavigate=navigate;
+  navigate('dashboard');
+})();
+</script>
+
 </body>
 </html>
