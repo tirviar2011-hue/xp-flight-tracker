@@ -280,7 +280,7 @@
     workspace.append(library,preview);
     if(intro)card.insertBefore(workspace,intro);else card.prepend(workspace);
     if(intro)intro.remove();
-    const coverage=card.querySelector('.chartsCoverageNote');if(coverage)coverage.innerHTML='<b>Мировой каталог ≠ мировое покрытие чартами.</b> Поиск включает аэропорты, малые аэродромы, вертодромы и гидроаэродромы по данным OurAirports. PDF-схемы появляются только при наличии подключённого проверенного документа.';
+    const coverage=Array.from(card.querySelectorAll('.chartsCoverageNote')).find(el=>el.id!=='xpftChartSourceNote');if(coverage){coverage.classList.add('xpftGlobalCoverage');coverage.innerHTML='<b>Библиотека авиационных схем</b> Выбери аэропорт слева: доступные карты появятся в списке, а PDF откроется в большом окне справа. Для аэропортов США подключён официальный каталог FAA; для остальных стран используются доступные публикации AIP и подключённые документы.';}
     fav.disabled=false;fav.addEventListener('click',()=>selectedAirport&&toggleFavourite(selectedAirport));
     renderQuickAirports();
   }
@@ -366,6 +366,7 @@
       #tab-charts .chartsItem b{font-size:11px;line-height:1.3}
       #tab-charts .chartsItem small{font-size:10px}
       #tab-charts .chartsCoverageNote{font-size:10px;padding:9px;margin-top:4px}
+      #tab-charts .xpftGlobalCoverage{font-size:11px;line-height:1.5;padding:10px 12px}
       #tab-charts .xpftChartsPreview{display:flex;flex-direction:column;gap:12px;min-height:650px}
       #tab-charts .chartsViewerHead{margin:0 0 5px}
       #tab-charts .chartsViewerHead b{font-size:15px}
