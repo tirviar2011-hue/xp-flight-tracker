@@ -145,13 +145,13 @@
       if(runways.some(r=>!['ASP','CON','ASPH','CONC','BIT','PEM'].includes(String(r.surface).toUpperCase()))){score+=1;factors.push(['Есть ВПП с покрытием, отличным от асфальта/бетона','+1']);}}
     if(weather&&weather.decoded){available++;const cat=String(weather.decoded.flightCategory||'').toUpperCase();if(cat==='LIFR'){score+=3;factors.push(['Погодная категория LIFR','+3']);}else if(cat==='IFR'){score+=2;factors.push(['Погодная категория IFR','+2']);}else if(cat==='MVFR'){score+=1;factors.push(['Погодная категория MVFR','+1']);}
       const best=bestWindRunway(runways,weather.decoded.wind||{});if(best){if(best.cross>=20){score+=2;factors.push(['Расчётный боковой ветер ≥ 20 kt к наиболее подходящему направлению','+2']);}else if(best.cross>=15){score+=1;factors.push(['Расчётный боковой ветер 15–19 kt','+1']);}}}
-    if(chartCount>0){available++;const approaches=(selectedAirport&&selectedAirport.charts||[]).filter(c=>c.type==='approach');if(approaches.some(c=>/RNP.*AR|AR\)/i.test(c.title)))factors.push(['В каталоге есть RNP AR-процедура: возможны специальные требования к допуску','инфо']);}
+    if(chartCount>0){const approaches=(selectedAirport&&selectedAirport.charts||[]).filter(c=>c.type==='approach');if(approaches.some(c=>/RNP.*AR|AR\)/i.test(c.title)))factors.push(['В каталоге есть RNP AR-процедура: возможны специальные требования к допуску','инфо']);}
     return {score:Math.min(10,score),available,factors};
   }
-  async function fetchWeather(icao) {
+  async function fetchWeather(icao,force) {
     if(!/^[A-Z0-9]{4}$/.test(icao))return null;
     const cached=getStore('xpft_brief_wx_'+icao,null);
-    if(cached&&Date.now()-cached.cachedAt<120000)return cached.data;
+    if(!force&&cached&&Date.now()-cached.cachedAt<120000)return cached.data;
     const pair=await Promise.allSettled([
       fetch(WEATHER_BASE+'/metar/'+encodeURIComponent(icao),{headers:{Accept:'application/json'},cache:'no-store'}).then(async r=>{if(!r.ok)throw new Error('METAR HTTP '+r.status);return r.json();}),
       fetch(WEATHER_BASE+'/taf/'+encodeURIComponent(icao),{headers:{Accept:'application/json'},cache:'no-store'}).then(async r=>{if(!r.ok)throw new Error('TAF HTTP '+r.status);return r.json();})
@@ -172,7 +172,7 @@
   function renderNotamBlock(a) {
     const code=airportCode(a);const us=(a.country||'').toUpperCase()==='US';
     if(us)return '<div class="xpftNotamBlock"><div><b>NOTAM · FAA</b><small>Официальный портал FAA для аэропортов США. Внутренний worldwide NOTAM-feed не подключён — показывать фиктивную сводку нельзя.</small></div><a class="settingAction" href="'+FAA_NOTAM_URL+'" target="_blank" rel="noopener">Открыть FAA NOTAM Search ↗</a><button class="settingAction xpftCopyCode" data-copy="'+esc(code)+'">Скопировать '+esc(code)+'</button></div>';
-    return '<div class="xpftNotamBlock"><div><b>NOTAM · проверка публикаций государства</b><small>Для '+esc(code)+' нет подключённого подтверждённого публичного NOTAM API. Проверь действующие NOTAM через официальный AIS/AIP государства. Непроверенные данные не подставляются.</small></div><a class="settingAction" href="https://www.eurocontrol.int/service/european-ais-database-ead" target="_blank" rel="noopener">EUROCONTROL EAD · Europe ↗</a></div>';
+    return '<div class="xpftNotamBlock"><div><b>NOTAM · проверка публикаций государства</b><small>Автоматическая NOTAM-лента в сайт не подключена. EUROCONTROL EAD Basic даёт бесплатный, но ограниченный публичный просмотр после регистрации; доступность национальных серий зависит от государства.</small></div><a class="settingAction" href="https://www.eurocontrol.int/service/european-ais-database-ead" target="_blank" rel="noopener">EUROCONTROL EAD / EAD Basic ↗</a></div>';
   }
   function renderBriefing(a,runways,weatherData) {
     const host=$('xpftApproachBrief');if(!host)return;
@@ -186,13 +186,14 @@
     const elevation=Number.isFinite(Number(a.elevation))?fmt(a.elevation)+' ft MSL':'—';
     const bestHtml=best?'<div class="xpftFactor"><span>Направление с наименьшей расчётной составляющей бокового ветра</span><b>'+esc(best.id||'ВПП')+' · '+fmt(best.heading)+'°T · '+fmt(best.cross)+' kt</b></div><div class="hint">Это геометрический расчёт по направлениям ВПП. Фактическая ВПП в использовании и ограничения конкретного самолёта неизвестны.</div>':'';
     const charts=(a.charts||[]);const countApproach=charts.filter(c=>c.type==='approach').length;
-    host.innerHTML='<div class="xpftBriefTop"><div><span class="xpftEyebrow">AIRPORT APPROACH BRIEFING</span><h3>'+esc(a.name)+' · '+esc(code)+'</h3><small>'+esc([a.city,a.countryName||COUNTRY_NAMES[a.country]||a.country].filter(Boolean).join(', '))+' · Elevation '+esc(elevation)+'</small></div><div class="xpftScore '+scoreColor+'"><b>'+ (score.available<2?'—':score.score+'/10') +'</b><span>'+esc(badge)+'</span></div></div><div class="xpftBriefGrid"><section class="xpftBriefSection"><h4>RUNWAYS · OurAirports</h4>'+runwayHtml+bestHtml+'</section><section class="xpftBriefSection"><h4>WEATHER · LIVE</h4>'+metarHtml+tafHtml+'<div class="xpftWxSource">Источник: Datamask Aviation · NOAA/NWS. METAR/TAF обновляются по запросу; последнее получение: '+new Date(weatherData&&weatherData.fetchedAt||Date.now()).toLocaleTimeString('ru-RU')+'.</div></section><section class="xpftBriefSection"><h4>APPROACH COMPLEXITY · EDUCATIONAL</h4><div class="xpftFactors">'+factorHtml+'</div><div class="hint">Оценка '+(score.available<2?'не выставлена из-за нехватки данных':'составлена только по доступным факторам')+'. Не учитывает рельеф, препятствия, действующий NOTAM, фактическую конфигурацию ВПП, характеристики самолёта и опубликованные минимумы, если они не проверены по официальным картам.</div></section><section class="xpftBriefSection"><h4>CHART COVERAGE</h4><div class="xpftFactor"><span>Схем в каталоге сайта</span><b>'+charts.length+'</b></div><div class="xpftFactor"><span>Approach charts</span><b>'+countApproach+'</b></div><div class="hint">Пустой список не означает отсутствие процедур: это означает, что официальный документ для этого аэропорта ещё не подключён.</div></section></div>'+renderNotamBlock(a)+'<div class="xpftBriefDisclaimer">Учебная сводка для Microsoft Flight Simulator / X-Plane. Не использовать как источник оперативных решений в реальной авиации. Перед полётом сверяй действующие AIP, NOTAM, METAR/TAF и ограничения по документации конкретного ВС.</div>';
+    host.innerHTML='<div class="xpftBriefTop"><div><span class="xpftEyebrow">AIRPORT APPROACH BRIEFING</span><h3>'+esc(a.name)+' · '+esc(code)+'</h3><small>'+esc([a.city,a.countryName||COUNTRY_NAMES[a.country]||a.country].filter(Boolean).join(', '))+' · Elevation '+esc(elevation)+'</small></div><div class="xpftScore '+scoreColor+'"><b>'+ (score.available<2?'—':score.score+'/10') +'</b><span>'+esc(badge)+'</span></div><button class="settingAction xpftWeatherRefresh" type="button" data-xpft-refresh>↻ Обновить METAR/TAF</button></div><div class="xpftBriefGrid"><section class="xpftBriefSection"><h4>RUNWAYS · OurAirports</h4>'+runwayHtml+bestHtml+'</section><section class="xpftBriefSection"><h4>WEATHER · LIVE</h4>'+metarHtml+tafHtml+'<div class="xpftWxSource">Источник: Datamask Aviation · NOAA/NWS. METAR/TAF обновляются по запросу; последнее получение: '+new Date(weatherData&&weatherData.fetchedAt||Date.now()).toLocaleTimeString('ru-RU')+'.</div></section><section class="xpftBriefSection"><h4>APPROACH COMPLEXITY · EDUCATIONAL</h4><div class="xpftFactors">'+factorHtml+'</div><div class="hint">Оценка '+(score.available<2?'не выставлена из-за нехватки данных':'составлена только по доступным факторам')+'. Не учитывает рельеф, препятствия, действующий NOTAM, фактическую конфигурацию ВПП, характеристики самолёта и опубликованные минимумы, если они не проверены по официальным картам.</div></section><section class="xpftBriefSection"><h4>CHART COVERAGE</h4><div class="xpftFactor"><span>Схем в каталоге сайта</span><b>'+charts.length+'</b></div><div class="xpftFactor"><span>Approach charts</span><b>'+countApproach+'</b></div><div class="hint">Пустой список не означает отсутствие процедур: это означает, что официальный документ для этого аэропорта ещё не подключён.</div></section></div>'+renderNotamBlock(a)+'<div class="xpftBriefDisclaimer">Учебная сводка для Microsoft Flight Simulator / X-Plane. Не использовать как источник оперативных решений в реальной авиации. Перед полётом сверяй действующие AIP, NOTAM, METAR/TAF и ограничения по документации конкретного ВС.</div>';
     host.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent='Скопировано';}).catch(()=>{});}));
+    const wxRefresh=host.querySelector('[data-xpft-refresh]');if(wxRefresh)wxRefresh.addEventListener('click',()=>refreshAirportBrief(a,true));
   }
-  async function refreshAirportBrief(a) {
+  async function refreshAirportBrief(a,forceWeather) {
     selectedAirport=a;const code=airportCode(a);if(!code){renderBriefing(a,[],null);return;}
     const host=$('xpftApproachBrief');if(host)host.innerHTML='<div class="chartsEmpty">Загружаю данные ВПП и погодную сводку…</div>';
-    const [runwayResult,weatherResult]=await Promise.allSettled([loadRunways(),fetchWeather(code)]);
+    const [runwayResult,weatherResult]=await Promise.allSettled([loadRunways(),fetchWeather(code,!!forceWeather)]);
     const map=runwayResult.status==='fulfilled'?runwayResult.value:null;
     const runways=map?(map.get(String(a.ident||a.icao||code).toUpperCase())||map.get(code)||[]):[];
     const wx=weatherResult.status==='fulfilled'?weatherResult.value:null;selectedWeather=wx;
@@ -355,6 +356,7 @@
       #tab-charts .xpftScore.mid{border-color:#b38b3d;background:rgba(179,139,61,.08)}
       #tab-charts .xpftScore.low{border-color:#438c70;background:rgba(67,140,112,.08)}
       #tab-charts .xpftScore.neutral{opacity:.8}
+      #tab-charts .xpftWeatherRefresh{font-size:10px;padding:7px 9px;white-space:nowrap}
       #tab-charts .xpftBriefGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
       #tab-charts .xpftBriefSection{border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
       #tab-charts .xpftBriefSection h4{margin:0 0 8px;color:var(--accent);font-size:10px;letter-spacing:.08em}
