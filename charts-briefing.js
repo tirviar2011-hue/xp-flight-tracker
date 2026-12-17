@@ -16,6 +16,13 @@
   const CHARTFOX_URL = 'https://chartfox.org/';
   const COUNTRY_NAMES = {RU:'Россия',US:'США',GB:'Великобритания',DE:'Германия',FR:'Франция',ES:'Испания',IT:'Италия',NL:'Нидерланды',BE:'Бельгия',CH:'Швейцария',AT:'Австрия',TR:'Турция',AE:'ОАЭ',TH:'Таиланд',JP:'Япония',CN:'Китай',IN:'Индия',CA:'Канада',AU:'Австралия',NZ:'Новая Зеландия',BR:'Бразилия',MX:'Мексика',ZA:'ЮАР',SG:'Сингапур',HK:'Гонконг',QA:'Катар',SA:'Саудовская Аравия',EG:'Египет',GR:'Греция',PL:'Польша',CZ:'Чехия',SE:'Швеция',NO:'Норвегия',FI:'Финляндия',DK:'Дания',IE:'Ирландия',PT:'Португалия',KR:'Южная Корея'};
   const TYPE_NAMES = {large_airport:'Крупный аэропорт',medium_airport:'Средний аэропорт',small_airport:'Малый аэродром',heliport:'Вертодром',seaplane_base:'Гидроаэродром',balloonport:'Аэростатная площадка'};
+  const AIRPORT_ALIASES = {
+    UUEE:['шереметьево','москва шереметьево'],UUDD:['домодедово','москва домодедово'],UUWW:['внуково','москва внуково'],ULLI:['пулково','санкт-петербург','петербург'],
+    USSS:['кольцово','екатеринбург','колцово'],UNNT:['толмачево','новосибирск'],USTR:['рощино','тюмень'],USPP:['большое савино','пермь'],UWUU:['уфа','уфа аэропорт'],
+    USCC:['баландино','челябинск'],UHWW:['владивосток','кневичи'],UHHH:['хабаровск','новый хабаровск'],URSS:['сочи аэропорт','сочи'],URKK:['краснодар аэропорт','краснодар'],
+    URMM:['минеральные воды','минводы'],URML:['махачкала','уйташ'],EFHK:['хельсинки','вантаа'],KJFK:['нью-йорк','нью йорк','кеннеди'],KLAX:['лос-анджелес'],
+    EGLL:['лондон хитроу','хитроу'],LFPG:['париж шарль де голль','шарль де голль'],EDDF:['франкфурт'],OMDB:['дубай','дубай интернешнл'],VTSP:['пхукет']
+  };
   let airportIndex = null;
   let airportIndexPromise = null;
   let runwayIndex = null;
@@ -66,6 +73,7 @@
       const globalRows=await loadAirportIndex();
       const localRows=typeof xpftAirportData!=='undefined'?xpftAirportData:[];
       const rows=[...localRows,...globalRows.filter(g=>!localRows.some(a=>String(a.icao||'').toUpperCase()===String(g.icao||'').toUpperCase()))];
+      rows.forEach(a=>{const code=airportCode(a);if(AIRPORT_ALIASES[code])a.names=[...(Array.isArray(a.names)?a.names:[]),...AIRPORT_ALIASES[code]];if(!a.countryName)a.countryName=COUNTRY_NAMES[a.country]||a.country;});
       const exact=rows.filter(a=>[a.icao,a.icaoCode,a.ident,a.iata,a.localCode,a.gpsCode].some(x=>String(x||'').toLowerCase()===q));
       const rest=rows.filter(a=>!exact.includes(a)&&airportMatches(a,q));
       const found=[...exact,...rest].slice(0,20);
