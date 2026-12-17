@@ -3132,6 +3132,8 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     el("xpftPilotId").value=pilotId;
     const creatorBadge=el("xpftCreatorBadge");if(creatorBadge)creatorBadge.style.display=isCreator?"inline-flex":"none";
     if(isCreator||!data.pilotId)await ref.set({pilotId:pilotId,email:(user.email||"").toLowerCase(),uid:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    const publicProfile={uid:user.uid,pilotId:pilotId,displayName:name,callsign:data.callsign||"",va:data.va||"",avatarUrl:data.avatarUrl||user.photoURL||"",updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+    await db.collection("pilotDirectory").doc(pilotId).set(publicProfile,{merge:true});
     el("xpftDisplayName").value=name;el("xpftDisplayCallsign").value=data.callsign||(()=>{try{return JSON.parse(localStorage.getItem("xpft_pilot_profile_v1")||"{}").callsign||"";}catch(e){return "";}})();el("xpftDisplayVA").value=data.va||(()=>{try{return JSON.parse(localStorage.getItem("xpft_pilot_profile_v1")||"{}").va||"";}catch(e){return "";}})();
     el("xpftAvatarFile").value="";
     el("xpftProfileHeading").textContent=name;
@@ -3186,7 +3188,9 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     const displayName=el("xpftDisplayName").value.trim(),callsign=el("xpftDisplayCallsign").value.trim(),va=el("xpftDisplayVA").value.trim(),avatarUrl=el("xpftAvatarPreview").dataset.avatarData||currentUser.photoURL||"";
     if(!displayName){message("xpftProfileMessage","Имя пилота не должно быть пустым.",true);return;}
     try{
+      const pilotId=el("xpftPilotId").value;
       await db.collection("users").doc(currentUser.uid).set({uid:currentUser.uid,email:(currentUser.email||"").toLowerCase(),displayName,callsign,va,avatarUrl,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+      await db.collection("pilotDirectory").doc(pilotId).set({uid:currentUser.uid,pilotId,displayName,callsign,va,avatarUrl,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
       // Display name is stored in Firestore; avoid Firebase Auth profile attribute validation.
       el("xpftProfileHeading").textContent=displayName;avatar(el("xpftAvatarPreview"),avatarUrl);
       message("xpftProfileMessage","Профиль сохранён.");
@@ -3199,7 +3203,7 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     const inRoot=el("xpftIncomingRequests"),sentRoot=el("xpftSentRequests");
     inRoot.innerHTML=incoming.empty?'<div class="xpftEmpty">Новых запросов нет.</div>':incoming.docs.map(d=>{const f=d.data();return '<div class="xpftFriendCard"><div class="xpftAvatar">✈</div><div class="xpftFriendInfo"><b>'+safe(f.displayName||"Pilot")+'</b><small>'+safe(f.pilotId||"")+'</small></div><button class="settingAction xpftAccept" data-uid="'+safe(d.id)+'">Принять</button><button class="settingAction xpftDecline" data-uid="'+safe(d.id)+'">Отклонить</button></div>';}).join("");
     sentRoot.innerHTML=sent.empty?'<div class="xpftEmpty">Отправленных запросов нет.</div>':sent.docs.map(d=>{const f=d.data();return '<div class="xpftFriendCard"><div class="xpftAvatar">✈</div><div class="xpftFriendInfo"><b>'+safe(f.displayName||"Pilot")+'</b><small>'+safe(f.pilotId||"")+' · ожидает ответа</small></div></div>';}).join("");
-    inRoot.querySelectorAll(".xpftAccept").forEach(btn=>btn.onclick=async()=>{try{const friendUid=btn.dataset.uid,reqRef=base.collection("friendRequestsIncoming").doc(friendUid),snap=await reqRef.get();if(!snap.exists)return;const f=snap.data(),mineSnap=await base.get(),mine=mineSnap.data()||{},friendRef=db.collection("users").doc(friendUid),friendSnap=await friendRef.get(),fd=friendSnap.data()||{};const mineFriend={uid:friendUid,email:fd.email||"",displayName:fd.displayName||f.displayName||"Pilot",avatarUrl:fd.avatarUrl||"",pilotId:fd.pilotId||f.pilotId||""};const theirFriend={uid:uid,email:mine.email||currentUser.email||"",displayName:mine.displayName||currentUser.displayName||"Pilot",avatarUrl:mine.avatarUrl||currentUser.photoURL||"",pilotId:mine.pilotId||""};const batch=db.batch();batch.set(base.collection("friends").doc(friendUid),mineFriend);batch.set(friendRef.collection("friends").doc(uid),theirFriend);batch.delete(reqRef);batch.delete(friendRef.collection("friendRequestsSent").doc(uid));await batch.commit();message("xpftFriendsMessage","Запрос принят — вы теперь друзья!");await Promise.all([loadFriends(),loadFriendRequests()]);}catch(e){message("xpftFriendsMessage",e.message,true);}});
+    inRoot.querySelectorAll(".xpftAccept").forEach(btn=>btn.onclick=async()=>{try{const friendUid=btn.dataset.uid,reqRef=base.collection("friendRequestsIncoming").doc(friendUid),snap=await reqRef.get();if(!snap.exists)return;const f=snap.data(),mineSnap=await base.get(),mine=mineSnap.data()||{},mineFriend={uid:friendUid,displayName:f.displayName||"Pilot",avatarUrl:f.avatarUrl||"",pilotId:f.pilotId||""};const theirFriend={uid:uid,displayName:mine.displayName||currentUser.displayName||"Pilot",avatarUrl:mine.avatarUrl||currentUser.photoURL||"",pilotId:mine.pilotId||el("xpftPilotId").value};const batch=db.batch();batch.set(base.collection("friends").doc(friendUid),mineFriend);batch.set(friendRef.collection("friends").doc(uid),theirFriend);batch.delete(reqRef);batch.delete(friendRef.collection("friendRequestsSent").doc(uid));await batch.commit();message("xpftFriendsMessage","Запрос принят — вы теперь друзья!");await Promise.all([loadFriends(),loadFriendRequests()]);}catch(e){message("xpftFriendsMessage",e.message,true);}});
     inRoot.querySelectorAll(".xpftDecline").forEach(btn=>btn.onclick=async()=>{try{const friendUid=btn.dataset.uid,batch=db.batch();batch.delete(base.collection("friendRequestsIncoming").doc(friendUid));batch.delete(db.collection("users").doc(friendUid).collection("friendRequestsSent").doc(uid));await batch.commit();await loadFriendRequests();}catch(e){message("xpftFriendsMessage",e.message,true);}});
   }
   el("xpftAddFriendBtn").addEventListener("click",async()=>{
@@ -3209,13 +3213,13 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
     if(pilotId===el("xpftPilotId").value){message("xpftFriendsMessage","Это твой собственный Pilot ID.",true);return;}
     message("xpftFriendsMessage","Ищу пилота…");
     try{
-      const found=await db.collection("users").where("pilotId","==",pilotId).limit(1).get();
-      if(found.empty){message("xpftFriendsMessage","Пилот не найден. Проверь ID или попроси его зарегистрироваться.",true);return;}
-      const friendDoc=found.docs[0],f=friendDoc.data(),friendUid=friendDoc.id;
+      const friendDoc=await db.collection("pilotDirectory").doc(pilotId).get();
+      if(!friendDoc.exists){message("xpftFriendsMessage","Пилот не найден. Проверь ID или попроси его зарегистрироваться.",true);return;}
+      const f=friendDoc.data(),friendUid=f.uid;
       const ownRef=db.collection("users").doc(currentUser.uid),ownSnap=await ownRef.get(),mine=ownSnap.data()||{};
       if(friendUid===currentUser.uid){message("xpftFriendsMessage","Нельзя отправить запрос самому себе.",true);return;}
       const already=await ownRef.collection("friends").doc(friendUid).get();if(already.exists){message("xpftFriendsMessage","Вы уже друзья.",true);return;}
-      const req={uid:currentUser.uid,email:(currentUser.email||"").toLowerCase(),displayName:mine.displayName||currentUser.displayName||"Pilot",avatarUrl:mine.avatarUrl||currentUser.photoURL||"",pilotId:mine.pilotId||el("xpftPilotId").value,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+      const req={uid:currentUser.uid,displayName:mine.displayName||currentUser.displayName||"Pilot",avatarUrl:mine.avatarUrl||currentUser.photoURL||"",pilotId:mine.pilotId||el("xpftPilotId").value,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
       const targetRef=db.collection("users").doc(friendUid),batch=db.batch();
       batch.set(targetRef.collection("friendRequestsIncoming").doc(currentUser.uid),req);
       batch.set(ownRef.collection("friendRequestsSent").doc(friendUid),{uid:friendUid,displayName:f.displayName||"Pilot",pilotId:f.pilotId||pilotId,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
