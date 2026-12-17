@@ -640,7 +640,36 @@ button{border-radius:9px}
   transform:none;opacity:1;
 }
 </style>
-\n<style id="xpftBriefingDisclosureStyles">.xpftDisclosure{padding:0!important;overflow:hidden}.xpftDisclosure>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:16px 18px}.xpftDisclosure>summary::-webkit-details-marker,.chartProvider>summary::-webkit-details-marker{display:none}.xpftDisclosure>summary small{display:block;color:var(--muted);font-size:12px;margin-top:5px}.xpftChevron{font-size:20px;color:var(--accent);transition:transform .2s}.xpftDisclosure[open] .xpftChevron{transform:rotate(180deg)}.xpftDisclosureBody{padding:0 18px 18px}.chartProvider{cursor:pointer}.chartProvider summary{cursor:pointer;color:var(--text);list-style:none}.chartProvider summary b:after{content:'＋';float:right;color:var(--accent)}.chartProvider[open] summary b:after{content:'−'}.chartProvider span{display:block;margin-top:8px;line-height:1.55;color:var(--muted)}#xpftMetarDecoded .weatherBlock{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel)}#xpftMetarDecoded .weatherBlock h3{margin-top:0}.xpftDisclosureBody select optgroup{font-weight:700}</style></head>
+\n<style id="xpftBriefingDisclosureStyles">.xpftDisclosure{padding:0!important;overflow:hidden}.xpftDisclosure>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:16px 18px}.xpftDisclosure>summary::-webkit-details-marker,.chartProvider>summary::-webkit-details-marker{display:none}.xpftDisclosure>summary small{display:block;color:var(--muted);font-size:12px;margin-top:5px}.xpftChevron{font-size:20px;color:var(--accent);transition:transform .2s}.xpftDisclosure[open] .xpftChevron{transform:rotate(180deg)}.xpftDisclosureBody{padding:0 18px 18px}.chartProvider{cursor:pointer}.chartProvider summary{cursor:pointer;color:var(--text);list-style:none}.chartProvider summary b:after{content:'＋';float:right;color:var(--accent)}.chartProvider[open] summary b:after{content:'−'}.chartProvider span{display:block;margin-top:8px;line-height:1.55;color:var(--muted)}#xpftMetarDecoded .weatherBlock{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel)}#xpftMetarDecoded .weatherBlock h3{margin-top:0}.xpftDisclosureBody select optgroup{font-weight:700}</style>
+<style id="xpft-fleet-charts-contrast">
+/* Improve contrast of the two My Fleet action cards on dark backgrounds. */
+#tab-fleet .fleetMode{
+  color:var(--text)!important;
+  background:linear-gradient(145deg,#172a43,#102039)!important;
+  text-align:left;
+}
+#tab-fleet .fleetMode strong{color:#edf6ff!important}
+#tab-fleet .fleetMode span{color:#9bb0ca!important}
+#tab-fleet .fleetMode:hover{border-color:rgba(88,215,255,.55)!important;transform:translateY(-1px)}
+/* Charts source hub: readable provider cards with clear external links. */
+#tab-charts .chartsHub{padding:18px}
+#tab-charts .chartsSearch{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+#tab-charts .chartsSearch input{flex:1;min-width:180px;max-width:280px}
+#tab-charts .chartProviderGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#tab-charts a.chartProvider{
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;
+  min-height:132px;padding:17px;border:1px solid #29415f;border-radius:13px;
+  background:linear-gradient(145deg,#172a43,#101d31);color:#edf6ff!important;
+  text-decoration:none;transition:border-color .18s,transform .18s,background .18s;
+}
+#tab-charts a.chartProvider b{font-size:15px;color:#f3f8ff!important}
+#tab-charts a.chartProvider span{display:block;color:#9bb0ca!important;font-size:12px;line-height:1.5}
+#tab-charts a.chartProvider em{margin-top:auto;color:#58d7ff!important;font-size:12px;font-style:normal;font-weight:750}
+#tab-charts a.chartProvider:hover{border-color:#58d7ff;background:linear-gradient(145deg,#1b3552,#12243a);transform:translateY(-2px)}
+#tab-charts .chartsWarning{margin-top:15px;padding:12px 14px;border-left:3px solid #58d7ff;background:rgba(88,215,255,.055);border-radius:7px;color:#9bb0ca;font-size:12px;line-height:1.55}
+@media(max-width:760px){#tab-charts .chartProviderGrid{grid-template-columns:1fr}}
+</style>
+</head>
 <body>
 <div id="xpftTouchToast"><strong>✈ TOUCHDOWN</strong><span id="xpftTouchDetails">Landing detected</span></div>
 <div id="xpftReport"><div class="panel"><h2 style="margin:0">✈ FLIGHT REPORT</h2><div id="xpftReportMeta" class="hint"></div><div id="xpftReportData"></div><div class="actions"><button id="xpftSaveReport">Save report</button><button id="xpftCloseReport">Close</button></div></div></div>
