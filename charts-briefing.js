@@ -251,9 +251,10 @@
     const links=[];
     if(validCode)links.push({title:'AeroAtlas · схемы этого аэропорта',url:'https://www.aero-atlas.net/airports/'+encodeURIComponent(code),detail:'Актуальный каталог: опубликованные PDF, официальный AIP и альтернативные источники, если доступны.'});
     if(isUS&&validCode)links.push({title:'FAA · официальные схемы США',url:faaAirportUrl(code),detail:'Airport Diagram, SID, STAR и Instrument Approach Procedures · d-TPP cycle '+faaCycleCode()+'.'});
+    links.push({title:'AIP.aero · официальные AIP и схемы',url:'https://aip.aero/',detail:'Поиск официальных AIP и схем аэродромов по ICAO или названию; доступно покрытие десятков стран.'});
+    links.push({title:'IFATC Charts · AIP charts',url:'https://charts.ifatc.org/',detail:'Ещё один бесплатный каталог официальных карт по странам и аэропортам.'});
     links.push({title:'ChartFox · бесплатная библиотека',url:CHARTFOX_URL,detail:'Открой поиск ChartFox и введи ICAO '+(validCode?code:'аэропорта')+'. Для части библиотек может потребоваться бесплатный аккаунт.'});
     links.push({title:'EUROCONTROL · каталог официальных AIP',url:'https://www.eurocontrol.int/service/european-ais-database',detail:'Официальные публикации государств, включая AD, SID, STAR и карты заходов.'});
-    links.push({title:'SkyVector · аэропорт и навигационные карты',url:'https://skyvector.com/',detail:'Дополнительный источник для просмотра аэропортов и маршрутных карт.'});
     host.innerHTML='<div class="xpftProviderFoot"><b>'+esc(code||'Аэропорт')+' · '+esc(a.name||'')+'</b><br>Список PDF внутри XP Flight Tracker содержит только проверенные подключённые документы. Для остальных аэропортов доступны внешние каталоги и официальные публикации — набор зависит от страны и самого аэродрома.</div><div class="xpftProviderGrid">'+links.map(x=>'<a class="xpftProviderCard" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(x.title)+'</b><span>'+esc(x.detail)+'</span><em>Открыть источник ↗</em></a>').join('')+'</div>';
   }
   function installLayout() {
