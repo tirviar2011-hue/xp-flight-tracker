@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://xp-flight-tracker.github.io/xp-flight-tracker/sitemap.xml
