@@ -32,10 +32,15 @@ def main():
         page.wait_for_selector("#xpftAirportChartList [data-chart-ref]", timeout=15000)
         assert page.locator("#xpftAirportChartList [data-chart-ref]").count() == 6, "EFHK official AIP chart sections are missing"
         assert page.locator('#xpftAirportChartList [data-chart-ref*="IAC"]').is_visible(), "EFHK approach charts are missing"
-        page.evaluate("window.__xpftOpenedUrl = null; window.open = (url) => { window.__xpftOpenedUrl = url; return null; }")
         page.locator('#xpftAirportChartList [data-chart-ref*="IAC"]').click()
-        opened_url = page.evaluate("window.__xpftOpenedUrl")
-        assert opened_url and "ais.fi/eaip/006-2026_2026_11_26" in opened_url, "EFHK did not open the current official Finland AIP page"
+        page.wait_for_function(
+            """() => {
+                const frame = document.querySelector('#xpftChartPdfViewer');
+                return frame && !frame.hidden && frame.src.includes('ais.fi/eaip/006-2026_2026_11_26');
+            }""",
+            timeout=15000,
+        )
+        assert "просмотр внутри XP Flight Tracker" in page.locator("#xpftSelectedChartMeta").inner_text(), "EFHK chart is not presented as an embedded view"
 
         search_code(page, "OMDB")
         page.locator("#xpftAirportResults [data-airport-index]").first.click()
