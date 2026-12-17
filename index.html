@@ -669,6 +669,43 @@ button{border-radius:9px}
 #tab-charts .chartsWarning{margin-top:15px;padding:12px 14px;border-left:3px solid #58d7ff;background:rgba(88,215,255,.055);border-radius:7px;color:#9bb0ca;font-size:12px;line-height:1.55}
 @media(max-width:760px){#tab-charts .chartProviderGrid{grid-template-columns:1fr}}
 </style>
+
+<style id="xpft-navdata-clean-ui">
+#tab-navdata .xpftNavdataHero{padding:22px 24px;margin-bottom:16px;border:1px solid #294563;border-radius:16px;background:linear-gradient(120deg,#142b45,#0d1b2e 72%);box-shadow:0 12px 34px rgba(0,0,0,.12)}
+#tab-navdata .xpftNavdataHeroTop{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#tab-navdata .xpftNavdataEyebrow{font-size:10px;font-weight:800;letter-spacing:1.3px;color:#8ca8c7}
+#tab-navdata .xpftNavdataCycle{font-size:34px;font-weight:850;letter-spacing:-1px;color:#f1f7ff;margin-top:5px}
+#tab-navdata .xpftNavdataCycle .u{display:block;font-size:11px;letter-spacing:0;color:#8ca8c7;font-weight:600}
+#tab-navdata .xpftNavdataState{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:30px;background:rgba(255,255,255,.045);font-size:12px;color:#b4c6da}
+#tab-navdata .xpftNavdataDot{width:8px;height:8px;border-radius:50%;background:#8ca8c7;box-shadow:0 0 0 4px rgba(140,168,199,.12)}
+#tab-navdata .xpftNavdataProgress{height:3px;border-radius:5px;background:rgba(255,255,255,.07);margin:17px 0 10px;overflow:hidden}
+#tab-navdata .xpftNavdataProgress span{display:block;width:34%;height:100%;background:linear-gradient(90deg,#39c7ef,#6a9cff);border-radius:5px}
+#tab-navdata .xpftNavdataMeta{font-size:12px;color:#8fa8c5;line-height:1.5}
+#tab-navdata .xpftNavdataMain{padding:22px 24px}
+#tab-navdata .xpftNavdataStep{display:flex;gap:14px;align-items:flex-start;margin-bottom:15px}
+#tab-navdata .xpftNavdataStep>span{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:10px;background:rgba(66,196,238,.12);color:#55d2f5;font-size:12px;font-weight:850}
+#tab-navdata .xpftNavdataStep h3{margin:1px 0 5px;color:#edf5ff;font-size:15px}
+#tab-navdata .xpftNavdataStep p{margin:0;max-width:720px;line-height:1.5}
+#tab-navdata .xpftNavdataButton{white-space:nowrap}
+#tab-navdata .xpftNavdataDivider{height:1px;background:rgba(130,164,202,.16);margin:20px 0}
+#tab-navdata .xpftNavdataProvider{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:13px 15px;border:1px solid rgba(130,164,202,.18);border-radius:11px;background:rgba(4,13,25,.24)}
+#tab-navdata .xpftNavdataProvider b{color:#eaf4ff}
+#tab-navdata .xpftNavdataProvider .hint{margin-top:3px}
+#tab-navdata .xpftNavdataInstall{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px;padding:14px 18px;border:0;border-radius:11px;background:linear-gradient(100deg,#20b8df,#398de8);color:#061725;font-weight:850;font-size:14px;cursor:pointer}
+#tab-navdata .xpftNavdataInstall span{font-size:18px}
+#tab-navdata .xpftNavdataInstall:disabled{opacity:.35;cursor:not-allowed;filter:saturate(.45)}
+#tab-navdata .xpftNavdataResult{margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(5,14,27,.42);line-height:1.5}
+#tab-navdata .xpftNavdataFoot{margin-top:13px;font-size:11px;color:#8199b5}
+#tab-navdata .xpftNavdataFoot code{color:#a9c3df}
+#tab-navdata .xpftNavdataAdvanced{margin-top:12px;padding:15px 18px}
+#tab-navdata .xpftNavdataAdvanced summary{cursor:pointer;color:#b7c9dd;font-size:12px;font-weight:750;list-style:none}
+#tab-navdata .xpftNavdataAdvanced summary::-webkit-details-marker{display:none}
+#tab-navdata .xpftNavdataAdvanced summary:after{content:"＋";float:right;color:#55cbed}
+#tab-navdata .xpftNavdataAdvanced[open] summary:after{content:"−"}
+#tab-navdata .xpftNavdataAdvancedBody{padding-top:10px}
+#tab-navdata .xpftNavdataAdvancedBody p{line-height:1.55}
+@media(max-width:680px){#tab-navdata .xpftNavdataHero,#tab-navdata .xpftNavdataMain{padding:16px}#tab-navdata .xpftNavdataMain .settingRow{align-items:flex-start;flex-direction:column}#tab-navdata .xpftNavdataButton{width:100%}#tab-navdata .xpftNavdataCycle{font-size:29px}}
+</style>
 </head>
 <body>
 <div id="xpftTouchToast"><strong>✈ TOUCHDOWN</strong><span id="xpftTouchDetails">Landing detected</span></div>
@@ -798,35 +835,37 @@ button{border-radius:9px}
       </div>
     </section>
     <section class="tab" id="tab-navdata">
-      <div class="pageTop"><div><h2>Navdata Center</h2><p>Выбери папку X-Plane 12 на Mac, проверь установленный AIRAC и установи свой пакет навигационных данных.</p></div><span class="pill air">NAVDATA</span></div>
-      <div class="grid">
-        <div class="tile"><div class="l">Установленный AIRAC</div><div class="v" id="xpftAiracCycle">—<span class="u">не считан</span></div></div>
-        <div class="tile"><div class="l">Состояние базы</div><div class="v" id="xpftAiracStatus">Папка не выбрана</div></div>
+      <div class="pageTop"><div><h2>Navdata Center</h2><p>Управление навигационной базой X-Plane 12 — просто и безопасно.</p></div><span class="pill air">NAVDATA</span></div>
+      <div class="xpftNavdataHero">
+        <div class="xpftNavdataHeroTop">
+          <div><div class="xpftNavdataEyebrow">ТЕКУЩАЯ НАВИГАЦИОННАЯ БАЗА</div><div class="xpftNavdataCycle" id="xpftAiracCycle">—<span class="u">не считан</span></div></div>
+          <div class="xpftNavdataState"><span class="xpftNavdataDot"></span><span id="xpftAiracStatus">Папка X-Plane не выбрана</span></div>
+        </div>
+        <div class="xpftNavdataProgress"><span></span></div>
+        <div class="xpftNavdataMeta" id="xpftNavdataScan">Выбери папку X-Plane, чтобы проверить установленный цикл AIRAC.</div>
       </div>
-      <div class="card xpftNavdataCard">
-        <h3>1 · Папка X-Plane на Mac</h3>
-        <p class="hint">Укажи корневую папку симулятора — например X-Plane 12 в Steam или отдельную установку. Мы проверим Custom Data/earth_nav.dat и покажем цикл AIRAC. Доступ выдаётся только выбранной папке.</p>
-        <div class="settingRow"><div><b id="xpftXplanePathLabel">Папка X-Plane не выбрана</b><div class="hint" id="xpftXplanePathHint">Выбери папку, внутри которой находятся X-Plane.app и Custom Data.</div></div><button class="settingAction" id="xpftChooseXplane">Выбрать папку X-Plane</button></div>
-        <div class="xpftNavdataResult hint" id="xpftNavdataScan">Ожидается выбор папки симулятора.</div>
+      <div class="card xpftNavdataCard xpftNavdataMain">
+        <div class="xpftNavdataStep"><span>01</span><div><h3>Подключи X-Plane</h3><p class="hint">Укажи папку симулятора на Mac один раз. Мы найдём Custom Data и проверим текущую навигационную базу.</p></div></div>
+        <div class="settingRow"><div><b id="xpftXplanePathLabel">Папка X-Plane не выбрана</b><div class="hint" id="xpftXplanePathHint">Нужна корневая папка X-Plane 12.</div></div><button class="settingAction xpftNavdataButton" id="xpftChooseXplane">Выбрать папку</button></div>
+        <div class="xpftNavdataDivider"></div>
+        <div class="xpftNavdataStep"><span>02</span><div><h3>Обнови AIRAC</h3><p class="hint">Скачай актуальный пакет для X-Plane 12 у своего провайдера, затем выбери распакованную папку. Остальное сделает установщик.</p></div></div>
+        <div class="xpftNavdataProvider">
+          <div><b>Navigraph</b><div class="hint">Официальные навигационные данные и обновления AIRAC</div></div>
+          <a href="https://navigraph.com/" target="_blank" rel="noopener" class="settingAction">Открыть ↗</a>
+        </div>
+        <div class="settingRow"><div><b id="xpftAiracPackageHint">Пакет AIRAC не выбран</b><div class="hint">Поддерживается распакованный пакет для X-Plane 12.</div></div><button class="settingAction xpftNavdataButton" id="xpftChooseAirac">Выбрать пакет</button></div>
+        <button class="xpftNavdataInstall" id="xpftInstallAirac" disabled>Установить обновление AIRAC <span>→</span></button>
+        <div class="xpftNavdataResult hint" id="xpftAiracInstallResult">Сначала выбери папку X-Plane и пакет AIRAC.</div>
+        <div class="xpftNavdataFoot">Перед заменой файлов автоматически создаётся резервная копия в <code>Custom Data/.xpft-backup</code>.</div>
       </div>
-      <div class="card xpftNavdataCard">
-        <h3>2 · Установка нового AIRAC</h3>
-        <p class="hint">Сначала скачай обновление AIRAC у своего поставщика (например, Navigraph), распакуй пакет и выбери папку с файлами навигационной базы. Страница перенесёт файлы в Custom Data, а заменяемые файлы предварительно сохранит в резервную копию. Сам пакет данных не предоставляется сайтом.</p>
-        <div class="settingRow"><div><b>Пакет AIRAC</b><div class="hint" id="xpftAiracPackageHint">Папка обновления ещё не выбрана.</div></div><button class="settingAction" id="xpftChooseAirac">Выбрать пакет AIRAC</button></div>
-        <div class="settingRow"><div><b>Установка</b><div class="hint">Копирование в X-Plane 12/Custom Data</div></div><button class="settingAction" id="xpftInstallAirac" disabled>Установить AIRAC</button></div>
-        <div class="xpftNavdataResult hint" id="xpftAiracInstallResult">Выбери папку X-Plane и распакованный пакет обновления.</div>
-        <p class="hint">Важно: используй пакет именно для X-Plane 12 и своего поставщика данных. Не выбирай папку всего диска или случайную папку — только распакованный каталог обновления.</p>
-      </div>
-      <div class="card xpftNavdataCard">
-        <h3>3 · Резервные копии</h3>
-        <p class="hint">Перед заменой существующих файлов они будут скопированы в Custom Data/.xpft-backup/ с сохранением структуры. Не удаляй резервную копию, пока не проверишь работу навигации в симуляторе.</p>
-        <div class="settingRow"><div><b>Поставщик AIRAC</b><div class="hint">Пакет обновления загружается отдельно из твоей учётной записи.</div></div><a class="settingAction" href="https://navigraph.com/" target="_blank" rel="noopener">Navigraph ↗</a></div>
-      </div>
-      <div class="card xpftNavdataCard">
-        <h3>XP Flight Tracker Bridge</h3>
-        <p class="hint">Это отдельный компонент для передачи телеметрии из X-Plane в трекер. Обновление AIRAC не устанавливает и не исправляет Bridge.</p>
-        <div class="settingRow"><div><b>Локальный API</b><div class="hint">http://127.0.0.1:49092/</div></div><button class="settingAction" id="xpftBridgeTest">Проверить соединение</button></div>
-      </div>
+      <details class="card xpftNavdataAdvanced">
+        <summary>Дополнительно · резервные копии и требования</summary>
+        <div class="xpftNavdataAdvancedBody">
+          <p class="hint">Существующие файлы сохраняются с исходной структурой в папке .xpft-backup внутри Custom Data. Не удаляй резервную копию, пока не проверишь работу навигации в симуляторе.</p>
+          <p class="hint">Для выбора папок и установки файлов используй актуальный Google Chrome или Microsoft Edge на macOS. Safari не поддерживает необходимый интерфейс выбора папок.</p>
+          <p class="hint">Пакет навигационных данных скачивается отдельно из учётной записи поставщика. Сайт не раздаёт платные данные AIRAC.</p>
+        </div>
+      </details>
     </section>
     <section class="tab" id="tab-weather">
 <div class="pageTop"><div><h2>Briefing Center</h2><p>Weather briefing · METAR / TAF · учебные инструменты для X-Plane</p></div><span class="pill air">FLIGHT BRIEFING</span></div>
