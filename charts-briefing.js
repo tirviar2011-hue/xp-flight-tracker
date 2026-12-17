@@ -28,6 +28,7 @@
   let runwayIndex = null;
   let runwayIndexPromise = null;
   let selectedAirport = null;
+  let briefingRequestId = 0;
   let selectedWeather = null;
   let weatherTimer = null;
   let searchTimer = null;
@@ -134,7 +135,7 @@
   const m=(ft)=>ft*0.3048;
   const fmt=(n,d=0)=>Number.isFinite(Number(n))?Number(n).toLocaleString('ru-RU',{maximumFractionDigits:d}):'—';
   function bestWindRunway(runways,wind) {
-    if(!runways.length||!wind||!Number.isFinite(Number(wind.direction))||!Number.isFinite(Number(wind.speedKt)))return null;
+    if(!runways.length||!wind||wind.direction==null||wind.direction==='VRB'||wind.speedKt==null||!Number.isFinite(Number(wind.direction))||!Number.isFinite(Number(wind.speedKt)))return null;
     let best=null;
     for(const r of runways){for(const end of [{id:r.low,hdg:r.lowHeading},{id:r.high,hdg:r.highHeading}]){
       if(!Number.isFinite(end.hdg))continue;
@@ -199,12 +200,12 @@
     const wxRefresh=host.querySelector('[data-xpft-refresh]');if(wxRefresh)wxRefresh.addEventListener('click',()=>refreshAirportBrief(a,true));
   }
   async function refreshAirportBrief(a,forceWeather) {
-    selectedAirport=a;const code=airportCode(a);if(!code){renderBriefing(a,[],null);return;}
+    const requestId=++briefingRequestId;selectedAirport=a;const code=airportCode(a);if(!code){renderBriefing(a,[],null);return;}
     const host=$('xpftApproachBrief');if(host)host.innerHTML='<div class="chartsEmpty">Загружаю данные ВПП и погодную сводку…</div>';
     const [runwayResult,weatherResult]=await Promise.allSettled([loadRunways(),fetchWeather(code,!!forceWeather)]);
     const map=runwayResult.status==='fulfilled'?runwayResult.value:null;
     const runways=map?(map.get(String(a.ident||a.icao||code).toUpperCase())||map.get(code)||[]):[];
-    const wx=weatherResult.status==='fulfilled'?weatherResult.value:null;selectedWeather=wx;
+    const wx=weatherResult.status==='fulfilled'?weatherResult.value:null;if(requestId!==briefingRequestId||selectedAirport!==a)return;selectedWeather=wx;
     renderBriefing(a,runways,wx);
     if(weatherResult.status==='rejected'&&host)host.insertAdjacentHTML('beforeend','<div class="hint">Погодный feed недоступен: '+esc(weatherResult.reason&&weatherResult.reason.message||'ошибка сети')+'</div>');
   }
@@ -416,7 +417,7 @@
     if(original&&window.MutationObserver)new MutationObserver(()=>{if(selectedAirport)updateFavouriteButton();}).observe(original,{childList:true,subtree:true,characterData:true});
     renderQuickAirports();renderRouteBrief();
     if(weatherTimer)clearInterval(weatherTimer);
-    weatherTimer=setInterval(()=>{const tab=$('tab-charts');if(tab&&tab.classList.contains('active')&&selectedAirport)fetchWeather(airportCode(selectedAirport)).then(wx=>{selectedWeather=wx;loadRunways().then(map=>renderBriefing(selectedAirport,map.get(String(selectedAirport.ident||selectedAirport.icao||airportCode(selectedAirport)).toUpperCase())||map.get(airportCode(selectedAirport))||[],wx));}).catch(()=>{});},5*60*1000);
+    weatherTimer=setInterval(()=>{const tab=$('tab-charts'),current=selectedAirport;if(tab&&tab.classList.contains('active')&&current){const code=airportCode(current);fetchWeather(code).then(wx=>{if(selectedAirport!==current)return;selectedWeather=wx;loadRunways().then(map=>{if(selectedAirport!==current)return;renderBriefing(current,map.get(String(current.ident||current.icao||code).toUpperCase())||map.get(code)||[],wx);});}).catch(()=>{});}},5*60*1000);
     loadAirportIndex().catch(()=>{});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
