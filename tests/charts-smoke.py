@@ -41,6 +41,8 @@ def main():
             timeout=15000,
         )
         assert "просмотр внутри XP Flight Tracker" in page.locator("#xpftSelectedChartMeta").inner_text(), "EFHK chart is not presented as an embedded view"
+        original_link = page.locator("#xpftChartOriginalLink")
+        assert original_link.is_visible() and "ais.fi/eaip/006-2026_2026_11_26" in original_link.get_attribute("href"), "Official AIS fallback link is missing"
 
         search_code(page, "OMDB")
         page.locator("#xpftAirportResults [data-airport-index]").first.click()
