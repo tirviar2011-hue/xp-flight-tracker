@@ -2621,6 +2621,11 @@ function renderCareer(list){
   const uniqueAirports=new Set(full.flatMap(({f})=>[apt(f.dep),apt(f.arr)]).filter(Boolean)).size;
   const nightFlights=countRoute(f=>{const h=new Date((Number(f.start)||0)*1000).getUTCHours();return h>=20||h<5;});
   const longFlights=countRoute(f=>(Number(f.airborne_s)||0)>=10800);
+  const veryLongFlights=countRoute(f=>(Number(f.airborne_s)||0)>=21600);
+  const routes=new Set(full.map(({f})=>[apt(f.dep),apt(f.arr)].filter(Boolean).join('→')).filter(x=>x.includes('→'))).size;
+  const fleetCount=(()=>{try{const v=JSON.parse(localStorage.getItem('xpft_local_fleet')||'[]');return Array.isArray(v)?v.length:0;}catch(e){return 0;}})();
+  const highAltitude=countRoute(f=>(Number(f.max_alt)||0)>=30000);
+  const earlyFlights=countRoute(f=>{const h=new Date((Number(f.start)||0)*1000).getUTCHours();return h>=4&&h<8;});
   const ach=[
     {i:'✈',n:'Первый самостоятельный рейс',d:'Завершить первый полноценный рейс',cur:full.length,max:1},
     {i:'◷',n:'Первый час в небе',d:'Налетать 1 час на полноценных рейсах',cur:hours,max:1,dec:1},
@@ -2651,8 +2656,58 @@ function renderCareer(list){
     {i:'🕰',n:'Сто часов налёта',d:'Налетать 100 часов',cur:hours,max:100,dec:1},
     {i:'🚀',n:'Дальнемагистральный пилот',d:'Пролететь суммарно 25 000 NM',cur:nm,max:25000},
     {i:'👑',n:'Мастер-пилот',d:'Набрать 90 000 XP и получить высшее звание',cur:xp,max:90000}
-  ];
-  const done=ach.filter(a=>a.cur>=a.max).length;
+,
+    {i:'🧭',n:'Собиратель маршрутов',d:'Выполнить 10 разных маршрутов',cur:routes,max:10},
+    {i:'🌅',n:'Ранний вылет',d:'Выполнить 5 рейсов с вылетом с 04:00 до 08:00 UTC',cur:earlyFlights,max:5},
+    {i:'🛫',n:'Долгий путь',d:'Завершить 5 рейсов длительностью от 3 часов',cur:longFlights,max:5},
+    {i:'🛬',n:'Дальняя смена',d:'Выполнить один перелёт продолжительностью от 6 часов',cur:veryLongFlights,max:1},
+    {i:'🛩',n:'Флот растёт',d:'Добавить 3 самолёта в личный парк',cur:fleetCount,max:3},
+    {i:'⛰',n:'Выше облаков',d:'Выполнить 3 рейса на высоте от 30 000 ft',cur:highAltitude,max:3},
+    {i:'🌙',n:'Ночная смена',d:'Выполнить 20 ночных рейсов',cur:nightFlights,max:20},
+    {i:'🌍',n:'География пилота',d:'Посетить 75 разных аэропортов',cur:uniqueAirports,max:75},
+    {i:'🧭',n:'Картограф',d:'Выполнить 25 разных маршрутов',cur:routes,max:25},
+    {i:'🌅',n:'Рассветный пилот',d:'Выполнить 15 ранних рейсов',cur:earlyFlights,max:15},
+    {i:'⏱',n:'Дальнемагистральная практика',d:'Завершить 10 рейсов длительностью от 3 часов',cur:longFlights,max:10},
+    {i:'🛬',n:'Перелёт через полдня',d:'Выполнить 5 рейсов длительностью от 6 часов',cur:veryLongFlights,max:5},
+    {i:'⛰',n:'Полёт на эшелоне',d:'Выполнить 15 рейсов на высоте от 30 000 ft',cur:highAltitude,max:15},
+    {i:'🛩',n:'Управляющий флотом',d:'Добавить 5 самолётов в личный парк',cur:fleetCount,max:5},
+    {i:'🌌',n:'Ночной маршрутчик',d:'Выполнить 35 ночных рейсов',cur:nightFlights,max:35},
+    {i:'🌐',n:'Мировая сеть',d:'Посетить 100 разных аэропортов',cur:uniqueAirports,max:100},
+    {i:'🗺',n:'Мастер маршрутов',d:'Выполнить 50 разных маршрутов',cur:routes,max:50},
+    {i:'🌄',n:'Покоритель рассветов',d:'Выполнить 30 ранних рейсов',cur:earlyFlights,max:30},
+    {i:'⏳',n:'Двести часов в небе',d:'Налетать 200 часов',cur:hours,max:200,dec:1},
+    {i:'✈',n:'Двести рейсов',d:'Завершить 200 полноценных рейсов',cur:full.length,max:200},
+    {i:'🌍',n:'Межконтинентальная сеть',d:'Посетить 150 разных аэропортов',cur:uniqueAirports,max:150},
+    {i:'🧭',n:'Навигационный эксперт',d:'Выполнить 100 разных маршрутов',cur:routes,max:100},
+    {i:'⛰',n:'Высотный специалист',d:'Выполнить 30 рейсов на высоте от 30 000 ft',cur:highAltitude,max:30},
+    {i:'🌙',n:'Ночная эскадрилья',d:'Выполнить 60 ночных рейсов',cur:nightFlights,max:60},
+    {i:'🛩',n:'Командир авиапарка',d:'Добавить 10 самолётов в личный парк',cur:fleetCount,max:10},
+    {i:'🌎',n:'Покоритель мира',d:'Посетить 200 разных аэропортов',cur:uniqueAirports,max:200},
+    {i:'🕰',n:'Триста часов налёта',d:'Налетать 300 часов',cur:hours,max:300,dec:1},
+    {i:'✈',n:'Триста рейсов',d:'Завершить 300 полноценных рейсов',cur:full.length,max:300},
+    {i:'🛫',n:'Опыт дальних перелётов',d:'Завершить 25 рейсов длительностью от 3 часов',cur:longFlights,max:25},
+    {i:'🌅',n:'Легенда рассвета',d:'Выполнить 50 ранних рейсов',cur:earlyFlights,max:50},
+    {i:'🌐',n:'Глобальный навигатор',d:'Выполнить 200 разных маршрутов',cur:routes,max:200},
+    {i:'⛰',n:'Повелитель эшелонов',d:'Выполнить 60 рейсов на высоте от 30 000 ft',cur:highAltitude,max:60},
+    {i:'🌌',n:'Ночной ас',d:'Выполнить 100 ночных рейсов',cur:nightFlights,max:100},
+    {i:'⏱',n:'Долгие смены',d:'Завершить 15 рейсов длительностью от 6 часов',cur:veryLongFlights,max:15},
+    {i:'🛩',n:'Авиапредприниматель',d:'Добавить 15 самолётов в личный парк',cur:fleetCount,max:15},
+    {i:'🌍',n:'Исследователь планеты',d:'Посетить 300 разных аэропортов',cur:uniqueAirports,max:300},
+    {i:'🧭',n:'Легенда маршрутов',d:'Выполнить 300 разных маршрутов',cur:routes,max:300},
+    {i:'🕰',n:'Пятьсот часов',d:'Налетать 500 часов',cur:hours,max:500,dec:1},
+    {i:'✈',n:'Пятьсот рейсов',d:'Завершить 500 полноценных рейсов',cur:full.length,max:500},
+    {i:'🏆',n:'Легенда авиации',d:'Набрать 150 000 XP',cur:xp,max:150000},
+    {i:'🌐',n:'Мировая легенда',d:'Посетить 500 разных аэропортов',cur:uniqueAirports,max:500},
+    {i:'🌙',n:'Ночная легенда',d:'Выполнить 200 ночных рейсов',cur:nightFlights,max:200},
+    {i:'🛫',n:'Ветеран дальних маршрутов',d:'Завершить 50 рейсов длительностью от 3 часов',cur:longFlights,max:50},
+    {i:'⛰',n:'Мастер высоты',d:'Выполнить 100 рейсов на высоте от 30 000 ft',cur:highAltitude,max:100},
+    {i:'🧭',n:'Архитектор воздушных путей',d:'Выполнить 500 разных маршрутов',cur:routes,max:500},
+    {i:'🕰',n:'Тысяча часов',d:'Налетать 1 000 часов',cur:hours,max:1000,dec:1},
+    {i:'✈',n:'Тысяча рейсов',d:'Завершить 1 000 полноценных рейсов',cur:full.length,max:1000},
+    {i:'🌍',n:'Исследователь без границ',d:'Посетить 750 разных аэропортов',cur:uniqueAirports,max:750},
+    {i:'🏅',n:'Высшая лига',d:'Набрать 250 000 XP',cur:xp,max:250000},
+    {i:'👑',n:'Легенда XP Flight Tracker',d:'Набрать 500 000 XP',cur:xp,max:500000}
+  ];  const done=ach.filter(a=>a.cur>=a.max).length;
   const nearest=ach.filter(a=>a.cur<a.max).sort((a,b)=>(a.cur/a.max)-(b.cur/b.max))[0];
   const fmt=a=>a.dec?Number(a.cur).toFixed(a.dec):String(Math.floor(a.cur));
   root.innerHTML=`
@@ -2680,14 +2735,14 @@ function renderCareer(list){
     </div>
     <div class="hint" style="padding:8px 2px">Полный рейс: 100 XP за вылет + 0,5 XP за NM + бонус за посадку. Неполный маршрут или посадка в том же аэропорту: 10 XP за тренировку. Запись без определённых аэропортов: 0 XP.</div>`;
   let filter='all',page=0;const pageSize=5,grid=$('xpftAchievementsGrid');
-  let missionStage=0;for(let i=0;i<5;i++){if(ach.slice(i*5,i*5+5).every(a=>a.cur>=a.max))missionStage=i+1;else break;}
+  const totalStages=Math.ceil(ach.length/5);let missionStage=0;for(let i=0;i<totalStages;i++){const group=ach.slice(i*5,i*5+5);if(group.length&&group.every(a=>a.cur>=a.max))missionStage=i+1;else break;}
   const stageMissions=ach.slice(missionStage*5,missionStage*5+5);
   function drawAchievements(){
     const filtered=stageMissions.filter(a=>filter==='done'?a.cur>=a.max:filter==='progress'?a.cur<a.max:true);
     const pages=Math.max(1,Math.ceil(filtered.length/pageSize));page=Math.max(0,Math.min(page,pages-1));
     const slice=filtered.slice(page*pageSize,(page+1)*pageSize);
     grid.innerHTML=slice.map(a=>{const ok=a.cur>=a.max,pc=Math.min(100,a.cur/a.max*100);return `<div class="achCard${ok?' done':''}"><div class="t"><span>${a.i} ${a.n}</span>${ok?'<em>✓ получено</em>':''}</div><div class="hint">${a.d}</div><div class="bar"><div style="width:${pc.toFixed(1)}%"></div></div><div class="pr">${fmt(a)} / ${num(a.max)}</div></div>`;}).join('')||'<div class="hint">В этой категории пока нет достижений.</div>';
-    $('xpftAchPageLabel').textContent=missionStage>=5?'Все 25 заданий выполнены':'Этап '+(missionStage+1)+' из 5 · '+filtered.length+' заданий';
+    $('xpftAchPageLabel').textContent=missionStage>=totalStages?'Все '+ach.length+' заданий выполнены':'Этап '+(missionStage+1)+' из '+totalStages+' · '+filtered.length+' заданий';
     $('xpftAchPrev').disabled=true;$('xpftAchNext').disabled=true;
     const pager=root.querySelector('.achPager');if(pager)pager.style.display='none';
   }
