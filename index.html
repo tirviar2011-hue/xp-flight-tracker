@@ -153,7 +153,7 @@
   @media(max-width:1000px){ #app{grid-template-columns:205px 1fr;} #side{width:205px;} #tab-xp .grid,#tab-live .grid,#tab-log .stats{grid-template-columns:repeat(2,minmax(0,1fr));} }
   @media(max-width:700px){ #app{grid-template-columns:1fr;grid-template-rows:auto 1fr;} #side{width:auto;min-height:auto;max-height:42vh;} #contentArea{min-height:58vh;} #side nav{display:grid;grid-template-columns:repeat(3,1fr);} #side header{padding:12px;} #mapHud{flex-wrap:wrap;} }
 
-  .settingsGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; max-width:1100px; }
+  .settingsGrid { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; max-width:900px; align-items:start; }
   .settingsCard { margin-top:0; padding:18px; }
   .settingRow { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:14px 0; border-top:1px solid var(--line); }
   .settingRow:first-of-type { border-top:0; }
@@ -846,8 +846,8 @@ button{border-radius:9px}
         <div class="xpftNavdataMeta" id="xpftNavdataScan">Выбери папку X-Plane, чтобы проверить установленный цикл AIRAC.</div>
       </div>
       <div class="card xpftNavdataCard xpftNavdataMain">
-        <div class="xpftNavdataStep"><span>01</span><div><h3>Подключи X-Plane</h3><p class="hint">Укажи папку симулятора на Mac один раз. Мы найдём Custom Data и проверим текущую навигационную базу.</p></div></div>
-        <div class="settingRow"><div><b id="xpftXplanePathLabel">Папка X-Plane не выбрана</b><div class="hint" id="xpftXplanePathHint">Нужна корневая папка X-Plane 12.</div></div><button class="settingAction xpftNavdataButton" id="xpftChooseXplane">Выбрать папку</button></div>
+        <div class="xpftNavdataStep"><span>01</span><div><h3>Подключи X-Plane</h3><p class="hint">Укажи папку Custom Data внутри X-Plane 12. Так браузеру не придётся открывать системные папки симулятора.</p></div></div>
+        <div class="settingRow"><div><b id="xpftXplanePathLabel">Папка X-Plane не выбрана</b><div class="hint" id="xpftXplanePathHint">Выбери именно папку Custom Data внутри X-Plane 12.</div></div><button class="settingAction xpftNavdataButton" id="xpftChooseXplane">Выбрать Custom Data</button></div>
         <div class="xpftNavdataDivider"></div>
         <div class="xpftNavdataStep"><span>02</span><div><h3>Обнови AIRAC</h3><p class="hint">Скачай актуальный пакет для X-Plane 12 у своего провайдера, затем выбери распакованную папку. Остальное сделает установщик.</p></div></div>
         <div class="xpftNavdataProvider">
@@ -863,7 +863,7 @@ button{border-radius:9px}
         <summary>Дополнительно · резервные копии и требования</summary>
         <div class="xpftNavdataAdvancedBody">
           <p class="hint">Существующие файлы сохраняются с исходной структурой в папке .xpft-backup внутри Custom Data. Не удаляй резервную копию, пока не проверишь работу навигации в симуляторе.</p>
-          <p class="hint">Для выбора папок и установки файлов используй актуальный Google Chrome или Microsoft Edge на macOS. Safari не поддерживает необходимый интерфейс выбора папок.</p>
+          <p class="hint">Выбирай непосредственно папку Custom Data внутри X-Plane 12, а не корень симулятора или системные папки macOS. Для установки используй актуальный Google Chrome или Microsoft Edge. Safari не поддерживает необходимый интерфейс выбора папок.</p>
           <p class="hint">Пакет навигационных данных скачивается отдельно из учётной записи поставщика. Сайт не раздаёт платные данные AIRAC.</p>
         </div>
       </details>
@@ -3203,7 +3203,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  const $=id=>document.getElementById(id);
  const cycle=$('xpftAiracCycle'),status=$('xpftAiracStatus'),scan=$('xpftNavdataScan'),installOut=$('xpftAiracInstallResult');
  if(!cycle||!status||!scan||!installOut)return;
- let xplaneHandle=null,customDataHandle=null,packageHandle=null,packageSourceHandle=null,packageFiles=[];
+ let customDataHandle=null,packageHandle=null,packageSourceHandle=null,packageFiles=[];
  const supported=!!(window.showDirectoryPicker&&window.isSecureContext);
  function setStatus(text){status.textContent=text;}
  function safeText(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -3218,13 +3218,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    scan.textContent='Найден Custom Data/earth_nav.dat · '+file.size.toLocaleString('ru-RU')+' байт'+(found?' · AIRAC '+found:'');
   }catch(e){
    cycle.innerHTML='—<span class="u">нет earth_nav.dat</span>';setStatus('База не найдена');
-   scan.textContent='В выбранной папке не найден Custom Data/earth_nav.dat. Проверь, что выбрана корневая папка X-Plane 12.';
+   scan.textContent='В выбранной папке не найден earth_nav.dat. Выбери Custom Data внутри X-Plane 12.';
   }
  }
  async function walk(dir,prefix=''){
   const out=[];
   for await(const [name,h] of dir.entries()){
-   if(name==='.xpft-backup'||name==='.DS_Store'||name==='__MACOSX')continue;
+   if(name==='.xpft-backup'||name==='.DS_Store'||name==='__MACOSX'||name.startsWith('._')||name==='.git')continue;
    const rel=prefix?prefix+'/'+name:name;
    if(h.kind==='file')out.push({handle:h,path:rel});
    else if(h.kind==='directory')out.push(...await walk(h,rel));
@@ -3237,13 +3237,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  $('xpftChooseXplane').addEventListener('click',async()=>{
   if(!supported){scan.textContent='Для выбора папки и установки файлов открой сайт в актуальном Google Chrome или Edge на macOS.';return;}
   try{
-   xplaneHandle=await window.showDirectoryPicker({id:'xpft-xplane-root',mode:'readwrite'});
-   $('xpftXplanePathLabel').textContent=xplaneHandle.name;
-   $('xpftXplanePathHint').textContent='Выбрана корневая папка симулятора.';
-   try{customDataHandle=await xplaneHandle.getDirectoryHandle('Custom Data');}
-   catch(e){customDataHandle=null;cycle.innerHTML='—<span class="u">Custom Data отсутствует</span>';setStatus('Папка Custom Data не найдена');scan.textContent='В этой папке нет Custom Data. Проверь, что выбрана корневая папка X-Plane 12.';updateInstallButton();return;}
+   customDataHandle=await window.showDirectoryPicker({id:'xpft-custom-data',mode:'readwrite'});
+   $('xpftXplanePathLabel').textContent=customDataHandle.name;
+   $('xpftXplanePathHint').textContent='Выбрана папка Custom Data. Она должна находиться внутри X-Plane 12.';
    await readCycle();updateInstallButton();
-  }catch(e){if(e.name!=='AbortError')scan.textContent='Не удалось открыть папку: '+e.message;}
+  }catch(e){if(e.name!=='AbortError')scan.textContent='Не удалось открыть Custom Data: '+e.message+'. Выбери саму папку Custom Data, а не весь диск или папку Resources.';}
  });
  $('xpftChooseAirac').addEventListener('click',async()=>{
   if(!supported){installOut.textContent='Для выбора папки и записи файлов открой сайт в актуальном Google Chrome или Edge на macOS.';return;}
@@ -3260,10 +3258,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  $('xpftInstallAirac').addEventListener('click',async()=>{
   const button=$('xpftInstallAirac');
   if(!customDataHandle||!packageHandle||!packageFiles.length)return;
-  if(!confirm('Установить '+packageFiles.length+' файлов в '+xplaneHandle.name+'/Custom Data? Все заменяемые файлы будут сохранены в .xpft-backup.'))return;
+  if(!confirm('Установить '+packageFiles.length+' файлов в выбранную папку Custom Data? Все заменяемые файлы будут сохранены в .xpft-backup.'))return;
   button.disabled=true;button.textContent='Установка…';let done=0,backed=0;
   try{
-   const permission=await xplaneHandle.requestPermission({mode:'readwrite'});
+   const permission=await customDataHandle.requestPermission({mode:'readwrite'});
    if(permission!=='granted')throw new Error('Нет разрешения на запись в папку X-Plane.');
    const stamp=new Date().toISOString().replace(/[:.]/g,'-');
    for(const item of packageFiles){
