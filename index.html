@@ -706,6 +706,49 @@ button{border-radius:9px}
 #tab-navdata .xpftNavdataAdvancedBody p{line-height:1.55}
 @media(max-width:680px){#tab-navdata .xpftNavdataHero,#tab-navdata .xpftNavdataMain{padding:16px}#tab-navdata .xpftNavdataMain .settingRow{align-items:flex-start;flex-direction:column}#tab-navdata .xpftNavdataButton{width:100%}#tab-navdata .xpftNavdataCycle{font-size:29px}}
 </style>
+
+<style id="xpft-settings-pilot-polish">
+/* Settings and Pilot Center: balanced two-column cockpit layout */
+#tab-settings .pageTop,#tab-profile .pageTop{align-items:center;margin-bottom:20px}
+#tab-settings .pageTop h2,#tab-profile .pageTop h2{font-size:27px;letter-spacing:-.6px}
+#tab-settings .settingsGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:1180px}
+#tab-settings .settingsCard{position:relative;min-width:0;padding:18px 20px;border:1px solid color-mix(in srgb,var(--accent) 13%,var(--line));border-radius:15px;background:linear-gradient(145deg,color-mix(in srgb,var(--card) 94%,var(--accent)),var(--card));box-shadow:0 7px 22px rgba(0,0,0,.10);transition:border-color .18s,transform .18s}
+#tab-settings .settingsCard:hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--line));transform:translateY(-1px)}
+#tab-settings .settingsCard h3{font-size:12px;letter-spacing:1px;color:var(--accent);margin-bottom:7px}
+#tab-settings .settingsCard>p.hint{margin:0 0 12px;line-height:1.5}
+#tab-settings .settingRow{min-width:0;gap:12px;padding:12px 0}
+#tab-settings .settingRow>div:first-child{min-width:0;flex:1}
+#tab-settings .settingRow b{font-size:12px}
+#tab-settings .settingRow .hint{line-height:1.45}
+#tab-settings .settingAction,#tab-settings .settingChoice{transition:background .16s,border-color .16s,color .16s}
+#tab-settings .settingAction:hover{border-color:var(--accent);color:var(--accent)}
+#tab-settings .setInput{width:min(52%,300px);min-width:150px;max-width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit;font-size:12px}
+#tab-settings .setInput:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+#tab-settings .swatch{width:28px;height:28px}
+#tab-settings .xpftBridgeSectionLabel{margin:28px 2px 11px}
+#tab-settings .xpftBridgeDiagnostics{max-width:1180px}
+#tab-profile .xpftCenterTabs{display:flex;gap:8px;margin:0 0 15px;padding:5px;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+#tab-profile .xpftCenterTabs .settingAction{min-width:116px;border-radius:8px}
+#tab-profile .xpftCenterTabs .settingAction.active{color:var(--text);background:color-mix(in srgb,var(--accent) 16%,var(--card));border-color:color-mix(in srgb,var(--accent) 38%,var(--line))}
+#tab-profile .card{max-width:980px;padding:22px;border-radius:15px}
+#tab-profile .xpftAuthCard{background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--panel) 82%,var(--accent)));border-color:color-mix(in srgb,var(--accent) 20%,var(--line))}
+#tab-profile .xpftAuthCard h3,#tab-profile #xpftProfileCard h3{font-size:14px;color:var(--text);letter-spacing:.2px}
+#tab-profile .xpftField{display:flex;flex-direction:column;gap:7px;margin:13px 0;color:var(--muted);font-size:12px;font-weight:600}
+#tab-profile .xpftField input{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit;font-weight:400}
+#tab-profile .xpftField input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+#tab-profile .xpftAuthButtons{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+#tab-profile .xpftProfileHead{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-bottom:18px}
+#tab-profile .xpftProfileHead>div:nth-child(2){flex:1;min-width:130px}
+#tab-profile .xpftProfileHead h3{margin:0 0 5px}
+#tab-profile .xpftPilotIdRow{padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+#tab-profile .xpftProfileStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+#tab-profile .xpftProfileStats>div{padding:13px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+#tab-profile .xpftProfileStats small{display:block;color:var(--muted);margin-bottom:5px}
+#tab-profile .xpftProfileStats b{font-size:15px}
+@media(max-width:900px){#tab-settings .settingsGrid{grid-template-columns:1fr}#tab-settings .settingsCard{padding:16px}}
+@media(max-width:560px){#tab-settings .settingRow{align-items:flex-start;flex-direction:column;gap:9px}#tab-settings .setInput{width:100%;min-width:0}#tab-settings .segmented{max-width:100%;flex-wrap:wrap}#tab-profile .card{padding:16px}#tab-profile .xpftProfileStats{grid-template-columns:1fr}}
+</style>
+
 </head>
 <body>
 <div id="xpftTouchToast"><strong>✈ TOUCHDOWN</strong><span id="xpftTouchDetails">Landing detected</span></div>
