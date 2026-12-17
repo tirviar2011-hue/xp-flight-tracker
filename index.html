@@ -1052,7 +1052,7 @@ applyAppearance();
 let localFleet=[]; let selectedFleetId='';
 try{localFleet=JSON.parse(localStorage.getItem('xpft_local_fleet')||'[]');selectedFleetId=localStorage.getItem('xpft_selected_aircraft')||'';
 // Remove the two unwanted sample aircraft from My Fleet (keep unrelated/user-added aircraft).
-const xpftRemoveFromFleet=a=>{const type=String(a.type||'').toUpperCase(),airline=String(a.airline||'').toUpperCase(),reg=String(a.registration||'').toUpperCase();return (type.includes('E195')&&(airline.includes('WHITE NOT')||String(a.id||'').includes('default-embraer')))||(type.includes('CITATION X')&&(!reg||reg==='RA-873AK'||String(a.id||'').includes('default-citation-x')));};
+const xpftRemoveFromFleet=a=>{const type=String(a.type||'').toUpperCase(),airline=String(a.airline||'').toUpperCase(),reg=String(a.registration||'').toUpperCase();return (type.includes('E195')&&(airline.includes('WHITE NOT')||String(a.id||'').includes('default-embraer')))||(type.includes('CITATION X')&&(!reg||reg==='RA-873AK'||reg.includes('БЕЗ РЕГИСТРАЦИИ')||String(a.id||'').includes('default-citation-x')));};
 const xpftFleetBefore=localFleet.length;localFleet=localFleet.filter(a=>!xpftRemoveFromFleet(a));if(localFleet.length!==xpftFleetBefore){if(!localFleet.some(a=>a.id===selectedFleetId))selectedFleetId='';localStorage.setItem('xpft_local_fleet',JSON.stringify(localFleet));localStorage.setItem('xpft_selected_aircraft',selectedFleetId);}
 }catch(e){localFleet=[];selectedFleetId='';}
 // No demo aircraft are inserted automatically; My Fleet contains only user-managed entries.
@@ -3132,7 +3132,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  const $=id=>document.getElementById(id);
  const cycle=$('xpftAiracCycle'),status=$('xpftAiracStatus'),scan=$('xpftNavdataScan'),installOut=$('xpftAiracInstallResult');
  if(!cycle||!status||!scan||!installOut)return;
- let xplaneHandle=null,customDataHandle=null,packageHandle=null,packageFiles=[];
+ let xplaneHandle=null,customDataHandle=null,packageHandle=null,packageSourceHandle=null,packageFiles=[];
  const supported=!!(window.showDirectoryPicker&&window.isSecureContext);
  function setStatus(text){status.textContent=text;}
  function safeText(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -3178,8 +3178,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   if(!supported){installOut.textContent='Для выбора папки и записи файлов открой сайт в актуальном Google Chrome или Edge на macOS.';return;}
   try{
    packageHandle=await window.showDirectoryPicker({id:'xpft-airac-package',mode:'read'});
-   packageFiles=await walk(packageHandle);
-   $('xpftAiracPackageHint').textContent=packageHandle.name+' · файлов: '+packageFiles.length;
+   packageSourceHandle=packageHandle;
+   try{packageSourceHandle=await packageHandle.getDirectoryHandle('Custom Data');}catch(e){}
+   packageFiles=await walk(packageSourceHandle);
+   $('xpftAiracPackageHint').textContent=packageHandle.name+(packageSourceHandle!==packageHandle?' / Custom Data':'')+' · файлов: '+packageFiles.length;
    installOut.textContent=packageFiles.length?'Пакет прочитан. Перед установкой проверь, что это распакованный пакет AIRAC для X-Plane 12.':'В выбранной папке не найдено файлов.';
    updateInstallButton();
   }catch(e){if(e.name!=='AbortError')installOut.textContent='Не удалось прочитать пакет: '+e.message;}
@@ -3194,7 +3196,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    if(permission!=='granted')throw new Error('Нет разрешения на запись в папку X-Plane.');
    const stamp=new Date().toISOString().replace(/[:.]/g,'-');
    for(const item of packageFiles){
-    const parts=item.path.split('/');let sourceDir=packageHandle;
+    const parts=item.path.split('/');let sourceDir=packageSourceHandle;
     for(const part of parts.slice(0,-1))sourceDir=await sourceDir.getDirectoryHandle(part);
     const sourceFile=await sourceDir.getFileHandle(parts[parts.length-1]);
     let targetDir=customDataHandle;
