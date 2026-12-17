@@ -1,0 +1,391 @@
+/* XP Flight Tracker · Charts & Briefing workspace
+ * Adds a compact chart cockpit, worldwide airport search, runway context,
+ * live METAR/TAF refresh, SimBrief route briefing and honest source coverage.
+ * Airport/runway data: OurAirports. Weather: Datamask Aviation / NOAA-NWS.
+ */
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const safeText = (value, fallback='—') => (value == null || value === '' ? fallback : String(value));
+  const AIRPORTS_URL = 'https://davidmegginson.github.io/ourairports-data/airports.csv';
+  const RUNWAYS_URL = 'https://davidmegginson.github.io/ourairports-data/runways.csv';
+  const WEATHER_BASE = 'https://datamask.org/api/v1';
+  const FAA_NOTAM_URL = 'https://notams.aim.faa.gov/notamSearch/';
+  const FAA_DTPP_URL = 'https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp/search/';
+  const CHARTFOX_URL = 'https://chartfox.org/';
+  const COUNTRY_NAMES = {RU:'Россия',US:'США',GB:'Великобритания',DE:'Германия',FR:'Франция',ES:'Испания',IT:'Италия',NL:'Нидерланды',BE:'Бельгия',CH:'Швейцария',AT:'Австрия',TR:'Турция',AE:'ОАЭ',TH:'Таиланд',JP:'Япония',CN:'Китай',IN:'Индия',CA:'Канада',AU:'Австралия',NZ:'Новая Зеландия',BR:'Бразилия',MX:'Мексика',ZA:'ЮАР',SG:'Сингапур',HK:'Гонконг',QA:'Катар',SA:'Саудовская Аравия',EG:'Египет',GR:'Греция',PL:'Польша',CZ:'Чехия',SE:'Швеция',NO:'Норвегия',FI:'Финляндия',DK:'Дания',IE:'Ирландия',PT:'Португалия',KR:'Южная Корея'};
+  const TYPE_NAMES = {large_airport:'Крупный аэропорт',medium_airport:'Средний аэропорт',small_airport:'Малый аэродром',heliport:'Вертодром',seaplane_base:'Гидроаэродром',balloonport:'Аэростатная площадка'};
+  let airportIndex = null;
+  let airportIndexPromise = null;
+  let runwayIndex = null;
+  let runwayIndexPromise = null;
+  let selectedAirport = null;
+  let selectedWeather = null;
+  let weatherTimer = null;
+  let searchTimer = null;
+  let routeRefreshTimer = null;
+  let chartOriginalOpen = null;
+  let lastBriefKey = '';
+
+  function csvRow(line) {
+    if (typeof window.xpftCsvRow === 'function') return window.xpftCsvRow(line);
+    const out=[]; let v='', quoted=false;
+    for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'){if(quoted&&line[i+1]==='"'){v+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){out.push(v);v='';}else v+=c;}
+    out.push(v); return out;
+  }
+  async function loadAirportIndex() {
+    if (airportIndex) return airportIndex;
+    if (airportIndexPromise) return airportIndexPromise;
+    if (typeof window.xpftLoadAirportCatalog === 'function') {
+      airportIndexPromise = window.xpftLoadAirportCatalog().then((rows) => (airportIndex = rows || []));
+    } else {
+      airportIndexPromise = fetch(AIRPORTS_URL, {cache:'force-cache'}).then((r)=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then((csv)=>{
+        const lines=csv.split(/\r?\n/), headers=csvRow(lines.shift()).map(x=>x.trim()), idx=Object.fromEntries(headers.map((h,i)=>[h,i]));
+        const val=(row,key)=>(row[idx[key]]||'').trim(); const rows=[];
+        for(const line of lines){if(!line)continue;const row=csvRow(line),type=val(row,'type');if(type==='closed_airport')continue;const ident=val(row,'ident').toUpperCase(),icao=val(row,'icao_code').toUpperCase(),name=val(row,'name');if(!ident||!name)continue;
+          rows.push({icao:icao||ident,ident,icaoCode:icao,iata:val(row,'iata_code').toUpperCase(),localCode:val(row,'local_code').toUpperCase(),gpsCode:val(row,'gps_code').toUpperCase(),name,city:val(row,'municipality'),country:val(row,'iso_country'),countryName:COUNTRY_NAMES[val(row,'iso_country')]||val(row,'iso_country'),type,latitude:Number(val(row,'latitude_deg')),longitude:Number(val(row,'longitude_deg')),elevation:Number(val(row,'elevation_ft')),keywords:val(row,'keywords').toLowerCase(),names:[name.toLowerCase(),val(row,'municipality').toLowerCase()]});
+        }
+        airportIndex=rows;return rows;
+      }).finally(()=>{airportIndexPromise=null;});
+    }
+    try { return await airportIndexPromise; } finally { airportIndexPromise=null; }
+  }
+  function airportCode(a) { return String((a && (a.icaoCode || (a.icao && a.icao.length===4 ? a.icao : '') || a.ident || a.icao)) || '').toUpperCase(); }
+  function airportMatches(a,q) {
+    const fields=[a.icao,a.icaoCode,a.ident,a.iata,a.localCode,a.gpsCode,a.name,a.city,a.country,a.countryName,a.keywords].filter(Boolean).map(x=>String(x).toLowerCase());
+    return fields.some(x=>x===q) || fields.some(x=>x.includes(q));
+  }
+  async function searchAirports(query, forceSelect) {
+    const input=$('xpftAirportSearch'), results=$('xpftAirportResults'), chartArea=$('xpftAirportChartArea');
+    const q=String(query == null ? (input && input.value || '') : query).trim().toLowerCase();
+    if(!results)return;
+    if(q.length<2){results.innerHTML='<div class="chartsEmpty">Введи минимум 2 символа: ICAO, IATA, название, город или код страны.</div>';return;}
+    results.innerHTML='<div class="chartsEmpty">Ищу по мировому каталогу аэропортов…</div>';
+    try {
+      const rows=await loadAirportIndex();
+      const exact=rows.filter(a=>[a.icao,a.icaoCode,a.ident,a.iata,a.localCode,a.gpsCode].some(x=>String(x||'').toLowerCase()===q));
+      const rest=rows.filter(a=>!exact.includes(a)&&airportMatches(a,q));
+      const found=[...exact,...rest].slice(0,20);
+      if(!found.length){results.innerHTML='<div class="chartsEmpty">В мировом каталоге не найдено совпадений. Попробуй ICAO, IATA или полное название.</div>';if(chartArea)chartArea.hidden=true;return;}
+      results.innerHTML=found.map((a,i)=>{
+        const code=airportCode(a)||a.ident||'Без ICAO';
+        const place=[a.city,a.countryName||COUNTRY_NAMES[a.country]||a.country].filter(Boolean).join(' · ');
+        return '<button type="button" class="chartsItem xpftAirportResult" data-xpft-airport-index="'+i+'"><span><b>'+esc(code)+' · '+esc(a.name)+'</b><small>'+esc(place)+' · '+esc(TYPE_NAMES[a.type]||a.type||'Аэродром')+'</small></span><span class="xpftResultTag">'+(a.charts&&a.charts.length?esc(a.charts.length+' схем'):'Каталог')+'</span></button>';
+      }).join('')+'<div class="xpftSearchCount">Совпадений показано: '+found.length+' · источник: OurAirports</div>';
+      results.querySelectorAll('[data-xpft-airport-index]').forEach((button)=>button.addEventListener('click',()=>selectAirport(found[Number(button.dataset.xpftAirportIndex)])));
+      if(forceSelect && exact.length===1) selectAirport(exact[0]);
+    } catch(error) {
+      results.innerHTML='<div class="chartsEmpty">Не удалось загрузить мировой каталог. Проверь интернет и повтори поиск. ('+esc(error.message||error)+')</div>';
+    }
+  }
+  function getStore(key, fallback) { try { const raw=localStorage.getItem(key);return raw?JSON.parse(raw):fallback; } catch(e){return fallback;} }
+  function setStore(key,value) { try { localStorage.setItem(key,JSON.stringify(value)); } catch(e){} }
+  function rememberAirport(a) {
+    const code=airportCode(a)||a.ident||a.icao; if(!code)return;
+    let recent=getStore('xpft_chart_recent',[]).filter(x=>x.code!==code);
+    recent.unshift({code,name:a.name,city:a.city,country:a.countryName||COUNTRY_NAMES[a.country]||a.country});
+    setStore('xpft_chart_recent',recent.slice(0,8)); renderQuickAirports();
+  }
+  function renderQuickAirports() {
+    const host=$('xpftChartQuickAirports'); if(!host)return;
+    const fav=getStore('xpft_chart_favourites',[]),recent=getStore('xpft_chart_recent',[]);
+    const favHtml=fav.map(x=>'<button type="button" class="xpftQuickAirport" data-code="'+esc(x.code)+'" title="Избранное">★ '+esc(x.code)+'</button>').join('');
+    const recentHtml=recent.filter(x=>!fav.some(f=>f.code===x.code)).slice(0,5).map(x=>'<button type="button" class="xpftQuickAirport" data-code="'+esc(x.code)+'" title="Недавний аэропорт">↻ '+esc(x.code)+'</button>').join('');
+    host.innerHTML=(favHtml||recentHtml)?'<div class="xpftQuickLine"><span>Быстрый доступ</span>'+favHtml+recentHtml+'</div>':'';
+    host.querySelectorAll('[data-code]').forEach(b=>b.addEventListener('click',()=>{const inp=$('xpftAirportSearch');inp.value=b.dataset.code;searchAirports(b.dataset.code,true);}));
+  }
+  function toggleFavourite(a) {
+    const code=airportCode(a)||a.ident||a.icao; if(!code)return;
+    let fav=getStore('xpft_chart_favourites',[]);
+    if(fav.some(x=>x.code===code))fav=fav.filter(x=>x.code!==code);else fav.unshift({code,name:a.name,city:a.city,country:a.countryName||COUNTRY_NAMES[a.country]||a.country});
+    setStore('xpft_chart_favourites',fav.slice(0,20)); renderQuickAirports(); updateFavouriteButton();
+  }
+  function updateFavouriteButton() {
+    const button=$('xpftChartFavourite'); if(!button||!selectedAirport)return;
+    const code=airportCode(selectedAirport)||selectedAirport.ident||selectedAirport.icao;
+    const yes=getStore('xpft_chart_favourites',[]).some(x=>x.code===code);
+    button.textContent=yes?'★ В избранном':'☆ В избранное'; button.classList.toggle('active',yes);
+  }
+  async function loadRunways() {
+    if(runwayIndex)return runwayIndex;
+    if(runwayIndexPromise)return runwayIndexPromise;
+    runwayIndexPromise=fetch(RUNWAYS_URL,{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(csv=>{
+      const lines=csv.split(/\r?\n/),headers=csvRow(lines.shift()).map(x=>x.trim()),idx=Object.fromEntries(headers.map((h,i)=>[h,i]));
+      const val=(row,key)=>(row[idx[key]]||'').trim(); const map=new Map();
+      for(const line of lines){if(!line)continue;const r=csvRow(line);if(val(r,'closed')==='1')continue;const code=val(r,'airport_ident').toUpperCase();if(!code)continue;
+        const item={airport:code,lengthFt:Number(val(r,'length_ft'))||0,widthFt:Number(val(r,'width_ft'))||0,surface:val(r,'surface')||'UNK',lighted:val(r,'lighted')==='1',low:val(r,'le_ident'),high:val(r,'he_ident'),lowHeading:Number(val(r,'le_heading_degT')),highHeading:Number(val(r,'he_heading_degT')),lowElevation:Number(val(r,'le_elevation_ft')),highElevation:Number(val(r,'he_elevation_ft'))};
+        if(!map.has(code))map.set(code,[]);map.get(code).push(item);
+      }
+      runwayIndex=map;return map;
+    }).finally(()=>{runwayIndexPromise=null;});
+    return runwayIndexPromise;
+  }
+  const m=(ft)=>ft*0.3048;
+  const fmt=(n,d=0)=>Number.isFinite(Number(n))?Number(n).toLocaleString('ru-RU',{maximumFractionDigits:d}):'—';
+  function bestWindRunway(runways,wind) {
+    if(!runways.length||!wind||!Number.isFinite(Number(wind.direction))||!Number.isFinite(Number(wind.speedKt)))return null;
+    let best=null;
+    for(const r of runways){for(const end of [{id:r.low,hdg:r.lowHeading},{id:r.high,hdg:r.highHeading}]){
+      if(!Number.isFinite(end.hdg))continue;
+      const diff=((Number(wind.direction)-end.hdg+540)%360)-180;
+      const cross=Math.abs(Number(wind.speedKt)*Math.sin(diff*Math.PI/180));
+      const head=Number(wind.speedKt)*Math.cos(diff*Math.PI/180);
+      if(!best||cross<best.cross)best={id:end.id,heading:end.hdg,cross,head};
+    }}
+    return best;
+  }
+  function scoreAirport(a,runways,weather,chartCount) {
+    const factors=[]; let score=0; let available=0;
+    const elevation=Number(a.elevation);
+    if(Number.isFinite(elevation)){available++;if(elevation>=8000){score+=3;factors.push(['Высота аэродрома ≥ 8 000 ft','+3']);}else if(elevation>=5000){score+=2;factors.push(['Высота аэродрома ≥ 5 000 ft','+2']);}}
+    if(runways.length){available++;const longest=Math.max(...runways.map(r=>m(r.lengthFt)));if(longest>0){if(longest<1500){score+=3;factors.push(['Самая длинная ВПП менее 1 500 м','+3']);}else if(longest<2000){score+=2;factors.push(['Самая длинная ВПП менее 2 000 м','+2']);}else if(longest<2400){score+=1;factors.push(['Самая длинная ВПП менее 2 400 м','+1']);}}
+      if(runways.some(r=>!['ASP','CON','ASPH','CONC','BIT','PEM'].includes(String(r.surface).toUpperCase()))){score+=1;factors.push(['Есть ВПП с покрытием, отличным от асфальта/бетона','+1']);}}
+    if(weather&&weather.decoded){available++;const cat=String(weather.decoded.flightCategory||'').toUpperCase();if(cat==='LIFR'){score+=3;factors.push(['Погодная категория LIFR','+3']);}else if(cat==='IFR'){score+=2;factors.push(['Погодная категория IFR','+2']);}else if(cat==='MVFR'){score+=1;factors.push(['Погодная категория MVFR','+1']);}
+      const best=bestWindRunway(runways,weather.decoded.wind||{});if(best){if(best.cross>=20){score+=2;factors.push(['Расчётный боковой ветер ≥ 20 kt к наиболее подходящему направлению','+2']);}else if(best.cross>=15){score+=1;factors.push(['Расчётный боковой ветер 15–19 kt','+1']);}}}
+    if(chartCount>0){available++;const approaches=(selectedAirport&&selectedAirport.charts||[]).filter(c=>c.type==='approach');if(approaches.some(c=>/RNP.*AR|AR\)/i.test(c.title)))factors.push(['В каталоге есть RNP AR-процедура: возможны специальные требования к допуску','инфо']);}
+    return {score:Math.min(10,score),available,factors};
+  }
+  async function fetchWeather(icao) {
+    if(!/^[A-Z0-9]{4}$/.test(icao))return null;
+    const cached=getStore('xpft_brief_wx_'+icao,null);
+    if(cached&&Date.now()-cached.cachedAt<120000)return cached.data;
+    const pair=await Promise.allSettled([
+      fetch(WEATHER_BASE+'/metar/'+encodeURIComponent(icao),{headers:{Accept:'application/json'},cache:'no-store'}).then(async r=>{if(!r.ok)throw new Error('METAR HTTP '+r.status);return r.json();}),
+      fetch(WEATHER_BASE+'/taf/'+encodeURIComponent(icao),{headers:{Accept:'application/json'},cache:'no-store'}).then(async r=>{if(!r.ok)throw new Error('TAF HTTP '+r.status);return r.json();})
+    ]);
+    const metar=pair[0].status==='fulfilled'?pair[0].value:null;
+    const taf=pair[1].status==='fulfilled'?pair[1].value:null;
+    const data={metar,taf,errors:pair.filter(x=>x.status==='rejected').map(x=>x.reason&&x.reason.message||'feed unavailable'),fetchedAt:Date.now()};
+    setStore('xpft_brief_wx_'+icao,{cachedAt:Date.now(),data});return data;
+  }
+  function weatherLabel(raw) {
+    const d=raw&&raw.decoded||{};const cat=String(d.flightCategory||'').toUpperCase();
+    const labels={VFR:'VFR · визуальные условия',MVFR:'MVFR · умеренно ограниченные условия',IFR:'IFR · приборные метеоусловия',LIFR:'LIFR · очень низкие метеоусловия'};
+    const wind=d.wind||{};const clouds=(d.clouds||[]).map(c=>[c.quantity, c.heightFt!=null?fmt(c.heightFt)+' ft':''].filter(Boolean).join(' ')).join(', ');
+    const windText=wind.direction==null?'—':(wind.direction==='VRB'?'VRB':fmt(wind.direction)+'°')+' / '+fmt(wind.speedKt)+' kt'+(wind.gustKt?' G'+fmt(wind.gustKt):'');
+    const vis=d.visibility&&d.visibility.meters!=null?fmt(d.visibility.meters)+' m':'—';
+    return {cat,catLabel:labels[cat]||'Категория не определена',windText,vis,clouds:clouds||'Нет данных по облачности',qnh:d.qnh&&d.qnh.hpa!=null?fmt(d.qnh.hpa)+' hPa':'—',temp:d.temperature&&d.temperature.temp!=null?fmt(d.temperature.temp)+' °C':'—',observed:raw&&raw.observedAt||'время не передано'};
+  }
+  function renderNotamBlock(a) {
+    const code=airportCode(a);const us=(a.country||'').toUpperCase()==='US';
+    if(us)return '<div class="xpftNotamBlock"><div><b>NOTAM · FAA</b><small>Официальный портал FAA для аэропортов США. Внутренний worldwide NOTAM-feed не подключён — показывать фиктивную сводку нельзя.</small></div><a class="settingAction" href="'+FAA_NOTAM_URL+'" target="_blank" rel="noopener">Открыть FAA NOTAM Search ↗</a><button class="settingAction xpftCopyCode" data-copy="'+esc(code)+'">Скопировать '+esc(code)+'</button></div>';
+    return '<div class="xpftNotamBlock"><div><b>NOTAM · проверка публикаций государства</b><small>Для '+esc(code)+' нет подключённого подтверждённого публичного NOTAM API. Проверь действующие NOTAM через официальный AIS/AIP государства. Непроверенные данные не подставляются.</small></div><a class="settingAction" href="https://www.eurocontrol.int/service/european-ais-database-ead" target="_blank" rel="noopener">EUROCONTROL EAD · Europe ↗</a></div>';
+  }
+  function renderBriefing(a,runways,weatherData) {
+    const host=$('xpftApproachBrief');if(!host)return;
+    const code=airportCode(a);const metar=weatherData&&weatherData.metar;const taf=weatherData&&weatherData.taf;const info=weatherLabel(metar);const score=scoreAirport(a,runways,metar,(a.charts||[]).length);const best=bestWindRunway(runways,metar&&metar.decoded&&metar.decoded.wind||{});
+    const badge=score.available<2?'Недостаточно данных':score.score>=6?'Повышенное внимание':score.score>=3?'Умеренная сложность':'Низкая по доступным факторам';
+    const scoreColor=score.available<2?'neutral':score.score>=6?'high':score.score>=3?'mid':'low';
+    const runwayHtml=runways.length?runways.slice().sort((x,y)=>y.lengthFt-x.lengthFt).map(r=>'<div class="xpftRunwayRow"><b>'+esc([r.low,r.high].filter(Boolean).join(' / ')||'ВПП')+'</b><span>'+fmt(m(r.lengthFt))+' × '+fmt(m(r.widthFt))+' м</span><small>'+esc(r.surface)+' · '+(r.lighted?'светосистема указана':'без отметки о светосистеме')+'</small></div>').join(''):'<div class="hint">Сведения о ВПП для этого кода не найдены в текущем наборе OurAirports.</div>';
+    const factorHtml=score.factors.length?score.factors.map(f=>'<div class="xpftFactor"><span>'+esc(f[0])+'</span><b>'+esc(f[1])+'</b></div>').join(''):'<div class="hint">По имеющимся данным выраженные факторы сложности не выявлены. Это не означает, что заход простой или безопасный.</div>';
+    const metarHtml=metar?'<div class="xpftWxTile"><b>'+esc(info.catLabel)+'</b><span>METAR '+esc(info.observed)+'</span><div>Ветер: '+esc(info.windText)+' · Видимость: '+esc(info.vis)+'</div><div>Облака: '+esc(info.clouds)+' · QNH: '+esc(info.qnh)+' · T: '+esc(info.temp)+'</div><code>'+esc(metar.raw||'')+'</code></div>':'<div class="hint">METAR сейчас недоступен для этого аэропорта. Это не равно отсутствию погодных ограничений.</div>';
+    const tafHtml=taf?'<details class="xpftTaf"><summary>TAF · прогноз <span>'+(taf.issuedAt?'Выпущен '+esc(taf.issuedAt):'')+'</span></summary><code>'+esc(taf.raw||'')+'</code></details>':'<div class="hint">TAF не опубликован или feed временно недоступен.</div>';
+    const elevation=Number.isFinite(Number(a.elevation))?fmt(a.elevation)+' ft MSL':'—';
+    const bestHtml=best?'<div class="xpftFactor"><span>Направление с наименьшей расчётной составляющей бокового ветра</span><b>'+esc(best.id||'ВПП')+' · '+fmt(best.heading)+'°T · '+fmt(best.cross)+' kt</b></div><div class="hint">Это геометрический расчёт по направлениям ВПП. Фактическая ВПП в использовании и ограничения конкретного самолёта неизвестны.</div>':'';
+    const charts=(a.charts||[]);const countApproach=charts.filter(c=>c.type==='approach').length;
+    host.innerHTML='<div class="xpftBriefTop"><div><span class="xpftEyebrow">AIRPORT APPROACH BRIEFING</span><h3>'+esc(a.name)+' · '+esc(code)+'</h3><small>'+esc([a.city,a.countryName||COUNTRY_NAMES[a.country]||a.country].filter(Boolean).join(', '))+' · Elevation '+esc(elevation)+'</small></div><div class="xpftScore '+scoreColor+'"><b>'+ (score.available<2?'—':score.score+'/10') +'</b><span>'+esc(badge)+'</span></div></div><div class="xpftBriefGrid"><section class="xpftBriefSection"><h4>RUNWAYS · OurAirports</h4>'+runwayHtml+bestHtml+'</section><section class="xpftBriefSection"><h4>WEATHER · LIVE</h4>'+metarHtml+tafHtml+'<div class="xpftWxSource">Источник: Datamask Aviation · NOAA/NWS. METAR/TAF обновляются по запросу; последнее получение: '+new Date(weatherData&&weatherData.fetchedAt||Date.now()).toLocaleTimeString('ru-RU')+'.</div></section><section class="xpftBriefSection"><h4>APPROACH COMPLEXITY · EDUCATIONAL</h4><div class="xpftFactors">'+factorHtml+'</div><div class="hint">Оценка '+(score.available<2?'не выставлена из-за нехватки данных':'составлена только по доступным факторам')+'. Не учитывает рельеф, препятствия, действующий NOTAM, фактическую конфигурацию ВПП, характеристики самолёта и опубликованные минимумы, если они не проверены по официальным картам.</div></section><section class="xpftBriefSection"><h4>CHART COVERAGE</h4><div class="xpftFactor"><span>Схем в каталоге сайта</span><b>'+charts.length+'</b></div><div class="xpftFactor"><span>Approach charts</span><b>'+countApproach+'</b></div><div class="hint">Пустой список не означает отсутствие процедур: это означает, что официальный документ для этого аэропорта ещё не подключён.</div></section></div>'+renderNotamBlock(a)+'<div class="xpftBriefDisclaimer">Учебная сводка для Microsoft Flight Simulator / X-Plane. Не использовать как источник оперативных решений в реальной авиации. Перед полётом сверяй действующие AIP, NOTAM, METAR/TAF и ограничения по документации конкретного ВС.</div>';
+    host.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent='Скопировано';}).catch(()=>{});}));
+  }
+  async function refreshAirportBrief(a) {
+    selectedAirport=a;const code=airportCode(a);if(!code){renderBriefing(a,[],null);return;}
+    const host=$('xpftApproachBrief');if(host)host.innerHTML='<div class="chartsEmpty">Загружаю данные ВПП и погодную сводку…</div>';
+    const [runwayResult,weatherResult]=await Promise.allSettled([loadRunways(),fetchWeather(code)]);
+    const map=runwayResult.status==='fulfilled'?runwayResult.value:null;
+    const runways=map?(map.get(String(a.ident||a.icao||code).toUpperCase())||map.get(code)||[]):[];
+    const wx=weatherResult.status==='fulfilled'?weatherResult.value:null;selectedWeather=wx;
+    renderBriefing(a,runways,wx);
+    if(weatherResult.status==='rejected'&&host)host.insertAdjacentHTML('beforeend','<div class="hint">Погодный feed недоступен: '+esc(weatherResult.reason&&weatherResult.reason.message||'ошибка сети')+'</div>');
+  }
+  function selectAirport(a) {
+    if(!a)return;
+    selectedAirport=a;
+    if(typeof window.xpftSelectAirport==='function')window.xpftSelectAirport(a);
+    else {const area=$('xpftAirportChartArea');if(area)area.hidden=false;}
+    rememberAirport(a);updateFavouriteButton();
+    refreshAirportBrief(a);
+    renderProviderLinks(a);
+  }
+  function renderProviderLinks(a) {
+    const host=$('xpftChartProviders');if(!host)return;
+    const code=airportCode(a);const us=(a.country||'').toUpperCase()==='US';
+    let cards='';
+    if(us)cards+='<a class="xpftProviderCard" href="'+FAA_DTPP_URL+'" target="_blank" rel="noopener"><b>FAA d-TPP · official</b><span>Официальные PDF: Airport Diagrams, IAP, SID/DP и STAR для США, Аляски, Гавайев, Пуэрто-Рико и территорий.</span><em>Открыть поиск FAA ↗</em></a>';
+    cards+='<a class="xpftProviderCard" href="'+CHARTFOX_URL+'" target="_blank" rel="noopener"><b>ChartFox · flight simulation</b><span>Дополнительный бесплатный каталог симуляторных схем. Покрытие зависит от аэропорта и источника; сайт не копирует и не перепубликует их документы.</span><em>Проверить покрытие ↗</em></a>';
+    host.innerHTML=cards+'<div class="xpftProviderFoot">Для '+esc(code)+' показываются только документы, у которых есть проверенный файл/источник. Сторонние библиотеки открываются у своего издателя и не подменяют AIP.</div>';
+  }
+  function installLayout() {
+    const tab=$('tab-charts');if(!tab||tab.dataset.xpftCockpit==='1')return;
+    const card=tab.querySelector('.chartsHub');if(!card)return;tab.dataset.xpftCockpit='1';
+    const searchHead=card.querySelector('.chartsSearchHead'),searchRow=card.querySelector('.chartsSearchRow'),results=$('xpftAirportResults'),area=$('xpftAirportChartArea');
+    const heading=$('xpftAirportHeading'),filters=$('xpftChartFilters'),list=$('xpftAirportChartList'),note=$('xpftChartSourceNote'),viewerHead=card.querySelector('.chartsViewerHead'),viewer=$('xpftChartPdfViewer');
+    const intro=card.querySelector('.chartsSearchHead');
+    const workspace=document.createElement('div');workspace.className='xpftChartsWorkspace';
+    const library=document.createElement('aside');library.className='xpftChartsLibrary';
+    const preview=document.createElement('section');preview.className='xpftChartsPreview';
+    const quick=document.createElement('div');quick.id='xpftChartQuickAirports';
+    const fav=document.createElement('button');fav.type='button';fav.id='xpftChartFavourite';fav.className='settingAction xpftFavourite';fav.textContent='☆ В избранное';fav.disabled=true;
+    const libraryTop=document.createElement('div');libraryTop.className='xpftLibraryTop';
+    if(searchHead)libraryTop.append(searchHead);
+    if(searchRow)libraryTop.append(searchRow);
+    libraryTop.append(quick,fav);
+    if(results)library.append(libraryTop,results);
+    const areaHead=document.createElement('div');areaHead.className='xpftLibraryAirport';
+    if(heading)areaHead.append(heading);
+    if(filters)areaHead.append(filters);
+    if(list)areaHead.append(list);
+    if(note)areaHead.append(note);
+    if(area){area.hidden=true;area.classList.add('xpftAirportArea');area.append(areaHead);library.append(area);}
+    const viewerFrame=document.createElement('div');viewerFrame.className='xpftViewerFrame';
+    if(viewerHead)viewerFrame.append(viewerHead);
+    const viewerToolbar=document.createElement('div');viewerToolbar.className='xpftViewerToolbar';
+    const originalLink=document.createElement('a');originalLink.id='xpftChartOpenOriginal';originalLink.className='settingAction';originalLink.target='_blank';originalLink.rel='noopener';originalLink.textContent='Открыть PDF отдельно ↗';originalLink.hidden=true;
+    viewerToolbar.append(originalLink);
+    viewerFrame.append(viewerToolbar);
+    if(viewer)viewerFrame.append(viewer);
+    const briefing=document.createElement('div');briefing.id='xpftApproachBrief';briefing.className='xpftApproachBrief';briefing.innerHTML='<div class="chartsEmpty">Выбери аэропорт, чтобы открыть схемы и подготовить брифинг.</div>';
+    const providers=document.createElement('div');providers.id='xpftChartProviders';providers.className='xpftChartProviders';
+    preview.append(viewerFrame,briefing,providers);
+    workspace.append(library,preview);
+    if(intro)card.insertBefore(workspace,intro);else card.prepend(workspace);
+    if(intro)intro.remove();
+    const coverage=card.querySelector('.chartsCoverageNote');if(coverage)coverage.innerHTML='<b>Мировой каталог ≠ мировое покрытие чартами.</b> Поиск включает аэропорты, малые аэродромы, вертодромы и гидроаэродромы по данным OurAirports. PDF-схемы появляются только при наличии подключённого проверенного документа.';
+    fav.disabled=false;fav.addEventListener('click',()=>selectedAirport&&toggleFavourite(selectedAirport));
+    renderQuickAirports();
+  }
+  function bindSearch() {
+    const input=$('xpftAirportSearch'),button=$('xpftAirportSearchBtn');if(!input||input.dataset.xpftEnhanced==='1')return;
+    input.dataset.xpftEnhanced='1';
+    input.placeholder='ICAO · IATA · город · аэропорт · код страны';
+    input.addEventListener('input',()=>{clearTimeout(searchTimer);const q=input.value.trim();if(q.length<2)return;searchTimer=setTimeout(()=>searchAirports(q,false),380);});
+    input.addEventListener('keydown',(event)=>{if(event.key==='Enter'){event.preventDefault();event.stopImmediatePropagation();searchAirports(input.value,true);}} ,true);
+    if(button){button.textContent='Найти';button.addEventListener('click',(event)=>{event.preventDefault();event.stopImmediatePropagation();searchAirports(input.value,true);},true);}
+  }
+  function hookChartViewer() {
+    const viewer=$('xpftChartPdfViewer');if(!viewer)return;
+    if(typeof window.xpftOpenChart==='function'&&!window.xpftOpenChart.__xpftEnhanced){chartOriginalOpen=window.xpftOpenChart;const wrapped=function(ref){chartOriginalOpen(ref);const a=window.xpftSelectedAirport;const c=a&&a.charts&&a.charts.find(x=>x.ref===ref);if(c){const link=$('xpftChartOpenOriginal');if(link){link.href=c.url;link.hidden=false;}}};wrapped.__xpftEnhanced=true;window.xpftOpenChart=wrapped;}
+    const upload=$('xpftChartPdf');if(upload)upload.addEventListener('change',()=>{setTimeout(()=>{const link=$('xpftChartOpenOriginal');if(link)link.hidden=true;},30);});
+  }
+  function readPlan() { try{return JSON.parse(localStorage.getItem('xpft_simbrief_plan')||'null');}catch(e){return null;} }
+  function renderRouteBrief() {
+    const host=$('xpftRouteBrief');const plan=readPlan();if(!host)return;
+    const key=plan?JSON.stringify([plan.dep,plan.arr,plan.aircraft,plan.flightNumber,plan.route]):'';
+    if(key===lastBriefKey)return;lastBriefKey=key;
+    if(!plan||(!plan.dep&&!plan.arr)){host.innerHTML='<div class="hint">Загрузи OFP в SimBrief — здесь появится брифинг вылета и прилёта.</div>';return;}
+    const dep=String(plan.dep||'').toUpperCase(),arr=String(plan.arr||'').toUpperCase();
+    host.innerHTML='<div class="xpftRouteBriefHead"><b>SIMBRIEF · ROUTE BRIEFING</b><span>'+esc(plan.aircraft||'Aircraft not specified')+' · '+esc(plan.flightNumber||'')+'</span></div><div class="xpftRoutePair"><button type="button" data-route-code="'+esc(dep)+'"><small>DEPARTURE</small><b>'+esc(dep||'----')+'</b><span>Открыть вылет</span></button><i>✈</i><button type="button" data-route-code="'+esc(arr)+'"><small>ARRIVAL</small><b>'+esc(arr||'----')+'</b><span>Открыть прилёт</span></button></div><div class="hint">'+esc(plan.route||'Маршрут не указан')+'</div>';
+    host.querySelectorAll('[data-route-code]').forEach(button=>button.addEventListener('click',()=>{const code=button.dataset.routeCode;const input=$('xpftAirportSearch');if(input)input.value=code;searchAirports(code,true);}));
+  }
+  function insertRouteBrief() {
+    const tab=$('tab-charts');if(!tab||$('xpftRouteBrief'))return;
+    const pageTop=tab.querySelector('.pageTop');const host=document.createElement('div');host.id='xpftRouteBrief';host.className='xpftRouteBrief';host.innerHTML='<div class="hint">Загрузи OFP в SimBrief — здесь появится брифинг вылета и прилёта.</div>';
+    if(pageTop)pageTop.insertAdjacentElement('afterend',host);else tab.prepend(host);renderRouteBrief();
+    const details=$('sbDetails');if(details&&window.MutationObserver){new MutationObserver(()=>{lastBriefKey='';renderRouteBrief();}).observe(details,{subtree:true,childList:true,attributes:true,characterData:true});}
+    window.addEventListener('storage',()=>{lastBriefKey='';renderRouteBrief();});
+    routeRefreshTimer=setInterval(()=>{lastBriefKey='';renderRouteBrief();},5000);
+  }
+  function bindNavigation() {
+    const chartsButton=document.querySelector('nav button[data-tab="charts"]');
+    if(chartsButton)chartsButton.addEventListener('click',()=>{setTimeout(()=>{renderRouteBrief();if(selectedAirport&&$('xpftAirportChartArea')&&!$('xpftAirportChartArea').hidden)refreshAirportBrief(selectedAirport);},180);});
+  }
+  function addStyles() {
+    if($('xpftChartsBriefingCss'))return;
+    const style=document.createElement('style');style.id='xpftChartsBriefingCss';style.textContent=`
+      #tab-charts .xpftChartsWorkspace{display:grid;grid-template-columns:minmax(290px,350px) minmax(0,1fr);gap:14px;align-items:start;min-height:calc(100vh - 220px)}
+      #tab-charts .xpftChartsLibrary,#tab-charts .xpftChartsPreview{min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:13px}
+      #tab-charts .xpftChartsLibrary{position:sticky;top:0;max-height:calc(100vh - 185px);overflow:auto;scrollbar-width:thin}
+      #tab-charts .chartsSearchRow input{max-width:none;width:100%;height:42px}
+      #tab-charts .chartsSearchRow{display:grid;grid-template-columns:1fr auto}
+      #tab-charts .chartsSearchRow button{min-width:72px}
+      #tab-charts .chartsAirportResults{display:flex;flex-direction:column;gap:7px;max-height:260px;overflow:auto;margin-top:10px;scrollbar-width:thin}
+      #tab-charts .xpftAirportResult{padding:10px;min-width:0}
+      #tab-charts .xpftAirportResult b{font-size:12px;line-height:1.35;display:block}
+      #tab-charts .xpftAirportResult small{font-size:10px;line-height:1.35}
+      #tab-charts .xpftResultTag{font-size:10px;white-space:nowrap;color:var(--accent)}
+      #tab-charts .xpftSearchCount{font-size:10px;color:var(--muted);padding:4px}
+      #tab-charts .xpftQuickLine{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:11px 0}
+      #tab-charts .xpftQuickLine>span{font-size:10px;color:var(--muted);width:100%;text-transform:uppercase;letter-spacing:.08em}
+      #tab-charts .xpftQuickAirport{border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 8px;font-size:10px;border-radius:7px;cursor:pointer}
+      #tab-charts .xpftFavourite{width:100%;margin:7px 0 12px}
+      #tab-charts .xpftFavourite.active{color:#f4c95d;border-color:#9f8230}
+      #tab-charts .xpftAirportArea{display:block!important}
+      #tab-charts .xpftLibraryAirport{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+      #tab-charts #xpftAirportChartArea[hidden]{display:none!important}
+      #tab-charts .chartsAirportHeading{margin:0 0 2px;font-size:14px}
+      #tab-charts .chartsFilterRow{gap:5px;margin:5px 0}
+      #tab-charts .chartsFilterRow button{padding:7px 9px;font-size:10px}
+      #tab-charts .chartsList{grid-template-columns:1fr;gap:6px;max-height:36vh;overflow:auto;padding-right:2px;scrollbar-width:thin}
+      #tab-charts .chartsItem{padding:9px;gap:8px}
+      #tab-charts .chartsItem b{font-size:11px;line-height:1.3}
+      #tab-charts .chartsItem small{font-size:10px}
+      #tab-charts .chartsCoverageNote{font-size:10px;padding:9px;margin-top:4px}
+      #tab-charts .xpftChartsPreview{display:flex;flex-direction:column;gap:12px;min-height:650px}
+      #tab-charts .chartsViewerHead{margin:0 0 5px}
+      #tab-charts .chartsViewerHead b{font-size:15px}
+      #tab-charts .chartsPdfViewer{height:calc(100vh - 330px);min-height:440px;max-height:850px;margin:0;border-radius:10px}
+      #tab-charts .xpftViewerToolbar{display:flex;justify-content:flex-end;margin-bottom:8px}
+      #tab-charts .xpftViewerToolbar a{font-size:11px;padding:7px 10px}
+      #tab-charts .xpftApproachBrief{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:14px}
+      #tab-charts .xpftBriefTop{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+      #tab-charts .xpftBriefTop h3{font-size:15px;margin:4px 0}
+      #tab-charts .xpftBriefTop small{color:var(--muted)}
+      #tab-charts .xpftEyebrow{font-size:9px;letter-spacing:.12em;font-weight:800;color:var(--accent)}
+      #tab-charts .xpftScore{border:1px solid var(--line);border-radius:10px;padding:8px 11px;display:flex;flex-direction:column;min-width:110px;text-align:center}
+      #tab-charts .xpftScore b{font-size:20px}
+      #tab-charts .xpftScore span{font-size:9px;color:var(--muted)}
+      #tab-charts .xpftScore.high{border-color:#c66d5e;background:rgba(198,109,94,.08)}
+      #tab-charts .xpftScore.mid{border-color:#b38b3d;background:rgba(179,139,61,.08)}
+      #tab-charts .xpftScore.low{border-color:#438c70;background:rgba(67,140,112,.08)}
+      #tab-charts .xpftScore.neutral{opacity:.8}
+      #tab-charts .xpftBriefGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      #tab-charts .xpftBriefSection{border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+      #tab-charts .xpftBriefSection h4{margin:0 0 8px;color:var(--accent);font-size:10px;letter-spacing:.08em}
+      #tab-charts .xpftRunwayRow{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:11px}
+      #tab-charts .xpftRunwayRow span{text-align:right}
+      #tab-charts .xpftRunwayRow small{grid-column:1/-1;color:var(--muted)}
+      #tab-charts .xpftWxTile{font-size:11px;line-height:1.5}
+      #tab-charts .xpftWxTile>b{display:block;color:var(--accent);margin-bottom:4px}
+      #tab-charts .xpftWxTile>span{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}
+      #tab-charts .xpftWxTile code,#tab-charts .xpftTaf code{display:block;white-space:normal;overflow-wrap:anywhere;font-size:10px;margin-top:7px;color:var(--muted)}
+      #tab-charts .xpftWxSource,#tab-charts .xpftBriefDisclaimer,#tab-charts .xpftProviderFoot{font-size:9px;color:var(--muted);line-height:1.45;margin-top:8px}
+      #tab-charts .xpftTaf{margin-top:9px;border-top:1px solid var(--line);padding-top:7px;font-size:11px}
+      #tab-charts .xpftTaf summary{cursor:pointer;color:var(--text)}
+      #tab-charts .xpftTaf summary span{font-size:10px;color:var(--muted);margin-left:6px}
+      #tab-charts .xpftFactor{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:10px}
+      #tab-charts .xpftFactor b{text-align:right;white-space:nowrap}
+      #tab-charts .xpftNotamBlock{margin-top:10px;padding:11px;border:1px solid var(--line);border-radius:10px;display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+      #tab-charts .xpftNotamBlock>div{flex:1;min-width:180px}
+      #tab-charts .xpftNotamBlock b,#tab-charts .xpftNotamBlock small{display:block}
+      #tab-charts .xpftNotamBlock small{font-size:10px;color:var(--muted);line-height:1.45;margin-top:4px}
+      #tab-charts .xpftNotamBlock a,#tab-charts .xpftNotamBlock button{font-size:10px;padding:7px 9px}
+      #tab-charts .xpftRouteBrief{padding:12px 14px;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+      #tab-charts .xpftRouteBriefHead{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-bottom:8px}
+      #tab-charts .xpftRoutePair{display:flex;gap:12px;align-items:center;max-width:420px;margin-bottom:8px}
+      #tab-charts .xpftRoutePair button{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--text)}
+      #tab-charts .xpftRoutePair button small{font-size:9px;color:var(--muted)}
+      #tab-charts .xpftRoutePair button b{font-size:18px}
+      #tab-charts .xpftRoutePair button span{font-size:9px;color:var(--accent)}
+      #tab-charts .xpftChartProviders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      #tab-charts .xpftProviderCard{padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);text-decoration:none;display:flex;flex-direction:column;gap:6px}
+      #tab-charts .xpftProviderCard b{font-size:11px}
+      #tab-charts .xpftProviderCard span{font-size:10px;line-height:1.4;color:var(--muted)}
+      #tab-charts .xpftProviderCard em{font-size:10px;font-style:normal;color:var(--accent);font-weight:700}
+      #tab-charts .xpftProviderCard:hover{border-color:var(--accent)}
+      @media(max-width:980px){#tab-charts .xpftChartsWorkspace{grid-template-columns:minmax(250px,310px) minmax(0,1fr)}#tab-charts .xpftBriefGrid{grid-template-columns:1fr}}
+      @media(max-width:720px){#tab-charts .xpftChartsWorkspace{grid-template-columns:1fr}#tab-charts .xpftChartsLibrary{position:static;max-height:none}#tab-charts .chartsAirportResults{max-height:190px}#tab-charts .chartsPdfViewer{height:62vh;min-height:380px}#tab-charts .xpftChartProviders{grid-template-columns:1fr}}
+      body.light #tab-charts .xpftChartsLibrary,body.light #tab-charts .xpftChartsPreview,body.light #tab-charts .xpftApproachBrief{background:var(--card)}
+    `;
+    document.head.appendChild(style);
+  }
+  function init() {
+    if(!document.body||!$('tab-charts'))return;
+    addStyles();installLayout();bindSearch();hookChartViewer();insertRouteBrief();bindNavigation();
+    const original=$('xpftAirportHeading');
+    if(original&&window.MutationObserver)new MutationObserver(()=>{if(selectedAirport)updateFavouriteButton();}).observe(original,{childList:true,subtree:true,characterData:true});
+    renderQuickAirports();renderRouteBrief();
+    if(weatherTimer)clearInterval(weatherTimer);
+    weatherTimer=setInterval(()=>{const tab=$('tab-charts');if(tab&&tab.classList.contains('active')&&selectedAirport)fetchWeather(airportCode(selectedAirport)).then(wx=>{selectedWeather=wx;loadRunways().then(map=>renderBriefing(selectedAirport,map.get(String(selectedAirport.ident||selectedAirport.icao||airportCode(selectedAirport)).toUpperCase())||map.get(airportCode(selectedAirport))||[],wx));}).catch(()=>{});},5*60*1000);
+    loadAirportIndex().catch(()=>{});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
