@@ -9,7 +9,7 @@ def search_code(page, code):
     field.fill(code)
     field.press("Enter")
     page.wait_for_function(
-        """code => [...document.querySelectorAll('#xpftAirportResults .xpftAirportResult')]
+        """code => [...document.querySelectorAll('#xpftAirportResults [data-airport-index]')]
             .some(button => button.innerText.toUpperCase().includes(code))""",
         arg=code,
         timeout=60000,
@@ -27,8 +27,18 @@ def main():
         page.wait_for_selector("#tab-charts .xpftChartsWorkspace", timeout=15000)
         for code in GLOBAL_AIRPORTS:
             search_code(page, code)
+        search_code(page, "EFHK")
+        page.locator("#xpftAirportResults [data-airport-index]").first.click()
+        page.wait_for_selector("#xpftAirportChartList [data-chart-ref]", timeout=15000)
+        assert page.locator("#xpftAirportChartList [data-chart-ref]").count() == 6, "EFHK official AIP chart sections are missing"
+        assert page.locator('#xpftAirportChartList [data-chart-ref*="IAC"]').is_visible(), "EFHK approach charts are missing"
+        page.evaluate("window.__xpftOpenedUrl = null; window.open = (url) => { window.__xpftOpenedUrl = url; return null; }")
+        page.locator('#xpftAirportChartList [data-chart-ref*="IAC"]').click()
+        opened_url = page.evaluate("window.__xpftOpenedUrl")
+        assert opened_url and "ais.fi/eaip/006-2026_2026_11_26" in opened_url, "EFHK did not open the current official Finland AIP page"
+
         search_code(page, "OMDB")
-        page.locator("#xpftAirportResults .xpftAirportResult").first.click()
+        page.locator("#xpftAirportResults [data-airport-index]").first.click()
         page.wait_for_function(
             """() => document.querySelector('#xpftChartPdfViewer')?.src.includes('docs.google.com/gview')""",
             timeout=15000,
@@ -37,7 +47,7 @@ def main():
         page.wait_for_selector("#xpftApproachBrief details.xpftBriefDisclosure", timeout=60000)
         assert page.locator("#xpftApproachBrief details.xpftBriefDisclosure").count() == 1, "Briefing is not collapsible"
         assert not page_errors, "Uncaught browser errors: " + " | ".join(page_errors)
-        print("PASS: worldwide airport search, OMDB PDF viewer fallback, original PDF link and collapsible briefing.")
+        print("PASS: worldwide airport search, EFHK official AIP charts, OMDB PDF viewer fallback, original PDF link and collapsible briefing.")
         browser.close()
 
 if __name__ == "__main__":
