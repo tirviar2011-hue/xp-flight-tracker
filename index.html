@@ -3382,14 +3382,29 @@ function xpftCompressImage(file,maxSide=1200,quality=0.68){return new Promise((r
           try{await mineFriendRef.delete();}catch(rollbackError){}
           throw new Error("Firebase запретил создать запись дружбы у второго пилота: "+secondWriteError.message);
         }
+        // Удаляем входящую заявку отдельно: её удаление не должно зависеть
+        // от прав на очистку копии в списке отправителя.
+        let incomingCleanupError=null, sentCleanupError=null;
         try{
           await reqRef.delete();
+        }catch(cleanupError){
+          incomingCleanupError=cleanupError;
+        }
+        try{
           await friendRef.collection("friendRequestsSent").doc(uid).delete();
         }catch(cleanupError){
-          throw new Error("Дружба создана, но Firebase не разрешил удалить заявку: "+cleanupError.message);
+          sentCleanupError=cleanupError;
         }
-        message("xpftFriendsMessage","Запрос принят — вы теперь друзья!");
+        // Всегда обновляем интерфейс, даже если очистка второй копии запрещена.
         await Promise.all([loadFriends(),loadFriendRequests()]);
+        if(incomingCleanupError){
+          throw new Error("Друг добавлен, но входящую заявку Firebase не разрешил удалить: "+(incomingCleanupError.code||incomingCleanupError.message));
+        }
+        if(sentCleanupError){
+          message("xpftFriendsMessage","Запрос принят, заявка убрана из входящих. Копия в отправленных у второго пилота пока не удалена: "+(sentCleanupError.code||sentCleanupError.message),true);
+        }else{
+          message("xpftFriendsMessage","Запрос принят — вы теперь друзья!");
+        }
       }catch(e){message("xpftFriendsMessage",e.message,true);}
     });
     inRoot.querySelectorAll(".xpftDecline").forEach(btn=>btn.onclick=async()=>{try{const friendUid=btn.dataset.uid,batch=db.batch();batch.delete(base.collection("friendRequestsIncoming").doc(friendUid));batch.delete(db.collection("users").doc(friendUid).collection("friendRequestsSent").doc(uid));await batch.commit();await loadFriendRequests();}catch(e){message("xpftFriendsMessage",e.message,true);}});
