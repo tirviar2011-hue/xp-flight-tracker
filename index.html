@@ -209,6 +209,8 @@
   .settingChoice.selected { color:var(--text); background:rgba(76,201,240,.15); border-color:rgba(76,201,240,.28); }
   .settingAction { border-color:var(--line); background:var(--card); color:var(--text); }
   .swatches { display:flex; gap:8px; }
+  .xpftThemeStatus{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid rgba(76,201,240,.24);border-radius:9px;background:rgba(76,201,240,.08);color:#8bdcf5;font-size:11px;font-weight:800;letter-spacing:.8px;white-space:nowrap}
+  .xpftThemeStatus i{width:7px;height:7px;border-radius:50%;background:#4cc9f0;box-shadow:0 0 10px rgba(76,201,240,.65)}
   .swatch { width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.18);background:var(--swatch);cursor:pointer; }
   .swatch.selected { outline:2px solid var(--text); outline-offset:2px; }
   body.light { --bg:#edf2f7; --panel:#f8fafc; --card:#ffffff; --line:#d5dfeb; --text:#17263a; --muted:#60728b; }
@@ -1023,7 +1025,7 @@ button{border-radius:9px}
         <div class="card settingsCard settingsLanguage"><h3>Язык интерфейса</h3><p class="hint">Выбери язык всего интерфейса — меню, вкладок и основных элементов.</p><div class="settingRow"><div><b>Язык</b><div class="hint">Русский · English · Deutsch · 中文</div></div><select id="xpftLanguage" class="settingAction" style="min-width:150px;background:var(--bg);color:var(--text);border-color:var(--line)"><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option><option value="zh">中文</option></select></div></div>
         <div class="settingsLeft">
           <div class="card settingsCard"><h3>Внешний вид</h3><p class="hint">Настрой оформление рабочего пространства.</p>
-            <div class="settingRow"><div><b>Тема</b><div class="hint">Тёмный или светлый интерфейс</div></div><div class="segmented"><button class="settingChoice" data-theme-choice="dark">Тёмная</button><button class="settingChoice" data-theme-choice="light">Светлая</button></div></div>
+            <div class="settingRow"><div><b>Тема интерфейса</b><div class="hint">Фирменная тёмная тема XP Flight Tracker</div></div><span class="xpftThemeStatus"><i></i> DARK · ACTIVE</span></div>
             <div class="settingRow"><div><b>Цвет акцента</b><div class="hint">Цвет активных элементов и навигации</div></div><div class="swatches"><button class="swatch" data-accent="#4cc9f0" title="Голубой"></button><button class="swatch" data-accent="#65a7ff" title="Синий"></button><button class="swatch" data-accent="#66d6a5" title="Мятный"></button><button class="swatch" data-accent="#b59cff" title="Фиолетовый"></button><button class="swatch" data-accent="#ffb86b" title="Янтарный"></button></div></div>
           </div>
           <div class="card settingsCard"><h3>Единицы измерения</h3><p class="hint">Единицы телеметрии и статистики полётов.</p>
@@ -1403,21 +1405,21 @@ function setUnits(isMetric) {
   applyUnits(); if (lastState) render(lastState); if ($('tab-log').classList.contains('active')) loadFlights();
 }
 $('unitImperial').onclick=()=>setUnits(false); $('unitMetric').onclick=()=>setUnits(true);
-// Appearance preferences persist locally, independent of simulator connectivity.
+// XP Flight Tracker uses one consistent dark appearance. Clear any legacy light-theme preference.
 let currentTheme='dark', currentAccent='#4cc9f0';
-try { currentTheme=localStorage.getItem('xpt_theme')||'dark'; currentAccent=localStorage.getItem('xpt_accent')||'#4cc9f0'; } catch(e) {}
+try { localStorage.removeItem('xpt_theme'); currentAccent=localStorage.getItem('xpt_accent')||'#4cc9f0'; } catch(e) {}
 function applyAppearance(){
-  document.body.classList.toggle('light',currentTheme==='light');
+  currentTheme='dark';
+  document.body.classList.remove('light');
+  document.documentElement.style.colorScheme='dark';
   document.documentElement.style.setProperty('--accent',currentAccent);
   document.documentElement.style.setProperty('--swatch',currentAccent);
-  document.querySelectorAll('[data-theme-choice]').forEach(b=>b.classList.toggle('selected',b.dataset.themeChoice===currentTheme));
   document.querySelectorAll('[data-accent]').forEach(b=>{b.style.background=b.dataset.accent;b.classList.toggle('selected',b.dataset.accent===currentAccent);});
   const boardFrame=document.getElementById('flightBoardFrame');
-  if(boardFrame&&boardFrame.contentWindow){try{boardFrame.contentWindow.postMessage({type:'XPFT_THEME',theme:currentTheme},'*');}catch(e){}}
+  if(boardFrame&&boardFrame.contentWindow){try{boardFrame.contentWindow.postMessage({type:'XPFT_THEME',theme:'dark'},'*');}catch(e){}}
 }
-document.querySelectorAll('[data-theme-choice]').forEach(b=>b.onclick=()=>{currentTheme=b.dataset.themeChoice;try{localStorage.setItem('xpt_theme',currentTheme);}catch(e){}applyAppearance();});
 document.querySelectorAll('[data-accent]').forEach(b=>b.onclick=()=>{currentAccent=b.dataset.accent;try{localStorage.setItem('xpt_accent',currentAccent);}catch(e){}applyAppearance();});
-$('resetPrefs').onclick=()=>{if(!confirm('Сбросить настройки темы и единиц измерения?'))return;currentTheme='dark';currentAccent='#4cc9f0';setUnits(false);xpftLanguage='ru';try{localStorage.removeItem('xpft_language');$('xpftLanguage').value='ru';xpftApplyLanguage();localStorage.removeItem('xpt_theme');localStorage.removeItem('xpt_accent');localStorage.removeItem('xpt_metric');}catch(e){}applyAppearance();};
+$('resetPrefs').onclick=()=>{if(!confirm('Сбросить настройки акцента и единиц измерения?'))return;currentTheme='dark';currentAccent='#4cc9f0';setUnits(false);xpftLanguage='ru';try{localStorage.removeItem('xpft_language');$('xpftLanguage').value='ru';xpftApplyLanguage();localStorage.removeItem('xpt_theme');localStorage.removeItem('xpt_accent');localStorage.removeItem('xpt_metric');}catch(e){}applyAppearance();};
 applyAppearance();
 
 // Local aircraft hangar. Selected aircraft is assigned to the active flight and displayed on map HUD.
